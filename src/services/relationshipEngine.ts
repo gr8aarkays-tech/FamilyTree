@@ -2,6 +2,7 @@
  * Relationship engine: derives human-readable labels from normalized parent-child / spouse graph.
  */
 import type { Person, Relationship } from '../types';
+import { t as defaultTranslator } from '../i18n';
 
 type AdjacencyMap = Map<string, { parents: string[]; children: string[]; spouses: string[] }>;
 
@@ -44,6 +45,8 @@ export type RelationCategory =
 export interface RelationMetadata {
   label: string;
   shortLabel: string;
+  labelKey?: string;
+  shortLabelKey?: string;
   icon: string;
   badgeBg: string;
   badgeBorder: string;
@@ -56,6 +59,8 @@ type StepEdge = {
   personId: string;
 };
 
+type TranslatorFn = (key: string, params?: Record<string, string | number>) => string;
+
 /**
  * Returns relation metadata (icon, specialized label like Maternal Aunt / Paternal Cousin, color codes)
  * from anchor's perspective to target person.
@@ -64,15 +69,18 @@ export function getRelationMeta(
   anchorId: string | undefined,
   targetId: string,
   persons: Person[],
-  relationships: Relationship[]
+  relationships: Relationship[],
+  translate: TranslatorFn = defaultTranslator
 ): RelationMetadata {
   const personMap = new Map(persons.map(p => [p.id, p]));
   const target = personMap.get(targetId);
 
   if (!anchorId || anchorId === targetId) {
     return {
-      label: 'Self (Me)',
-      shortLabel: 'Me',
+      label: translate('relationships.self'),
+      shortLabel: translate('relationships.me'),
+      labelKey: 'relationships.self',
+      shortLabelKey: 'relationships.me',
       icon: '⭐',
       badgeBg: '#fef3c7',
       badgeBorder: '#f59e0b',
@@ -83,8 +91,10 @@ export function getRelationMeta(
 
   if (!target) {
     return {
-      label: 'Relative',
-      shortLabel: 'Relative',
+      label: translate('relationships.relative'),
+      shortLabel: translate('relationships.relative'),
+      labelKey: 'relationships.relative',
+      shortLabelKey: 'relationships.relative',
       icon: '👤',
       badgeBg: '#f3f4f6',
       badgeBorder: '#9ca3af',
@@ -145,8 +155,10 @@ export function getRelationMeta(
 
   if (!foundPath) {
     return {
-      label: 'Relative',
-      shortLabel: 'Relative',
+      label: translate('relationships.relative'),
+      shortLabel: translate('relationships.relative'),
+      labelKey: 'relationships.relative',
+      shortLabelKey: 'relationships.relative',
       icon: '👤',
       badgeBg: '#f3f4f6',
       badgeBorder: '#9ca3af',
@@ -155,13 +167,14 @@ export function getRelationMeta(
     };
   }
 
-  return categorizePath(foundPath, target, personMap);
+  return categorizePath(foundPath, target, personMap, translate);
 }
 
 function categorizePath(
   path: StepEdge[],
   target: Person,
-  personMap: Map<string, Person>
+  personMap: Map<string, Person>,
+  translate: TranslatorFn = defaultTranslator
 ): RelationMetadata {
   const g = target.gender;
   const isMale = g === 'male';
@@ -170,9 +183,13 @@ function categorizePath(
 
   // 1. Spouse
   if (kinds === 'spouse') {
+    const key = isMale ? 'relationships.husband' : isFemale ? 'relationships.wife' : 'relationships.spouse';
+    const label = translate(key);
     return {
-      label: isMale ? 'Husband' : isFemale ? 'Wife' : 'Spouse',
-      shortLabel: isMale ? 'Husband' : isFemale ? 'Wife' : 'Spouse',
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: '💍',
       badgeBg: '#fdf2f8',
       badgeBorder: '#ec4899',
@@ -183,9 +200,13 @@ function categorizePath(
 
   // 2. Direct Child
   if (kinds === 'child') {
+    const key = isMale ? 'relationships.son' : isFemale ? 'relationships.daughter' : 'relationships.child';
+    const label = translate(key);
     return {
-      label: isMale ? 'Son' : isFemale ? 'Daughter' : 'Child',
-      shortLabel: isMale ? 'Son' : isFemale ? 'Daughter' : 'Child',
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: isMale ? '👦' : isFemale ? '👧' : '🧒',
       badgeBg: '#ecfeff',
       badgeBorder: '#06b6d4',
@@ -199,9 +220,13 @@ function categorizePath(
     const parentPerson = personMap.get(path[0].personId);
     const parentIsFather = parentPerson?.gender === 'male';
     const parentIsMother = parentPerson?.gender === 'female';
+    const key = parentIsFather ? 'relationships.father' : parentIsMother ? 'relationships.mother' : 'relationships.parent';
+    const label = translate(key);
     return {
-      label: parentIsFather ? 'Father' : parentIsMother ? 'Mother' : 'Parent',
-      shortLabel: parentIsFather ? 'Father' : parentIsMother ? 'Mother' : 'Parent',
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: parentIsFather ? '👨' : parentIsMother ? '👩' : '🧑',
       badgeBg: parentIsFather ? '#eff6ff' : '#fdf2f8',
       badgeBorder: parentIsFather ? '#3b82f6' : '#ec4899',
@@ -212,9 +237,13 @@ function categorizePath(
 
   // 4. Sibling (parent -> child)
   if (kinds === 'parent,child') {
+    const key = isMale ? 'relationships.brother' : isFemale ? 'relationships.sister' : 'relationships.sibling';
+    const label = translate(key);
     return {
-      label: isMale ? 'Brother' : isFemale ? 'Sister' : 'Sibling',
-      shortLabel: isMale ? 'Brother' : isFemale ? 'Sister' : 'Sibling',
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: isMale ? '👦' : isFemale ? '👧' : '🧑',
       badgeBg: '#f5f3ff',
       badgeBorder: '#8b5cf6',
@@ -227,11 +256,18 @@ function categorizePath(
   if (kinds === 'parent,parent') {
     const firstParent = personMap.get(path[0].personId);
     const isMaternal = firstParent?.gender === 'female';
-    const prefix = isMaternal ? 'Maternal ' : 'Paternal ';
-    const role = isMale ? 'Grandfather' : isFemale ? 'Grandmother' : 'Grandparent';
+    const labelKey = isMaternal
+      ? isMale ? 'relationships.maternalGrandfather' : isFemale ? 'relationships.maternalGrandmother' : 'relationships.maternalGrandparent'
+      : isMale ? 'relationships.paternalGrandfather' : isFemale ? 'relationships.paternalGrandmother' : 'relationships.paternalGrandparent';
+    const shortLabelKey = isMaternal
+      ? isMale ? 'relationships.maternalGrandpaShort' : 'relationships.maternalGrandmaShort'
+      : isMale ? 'relationships.paternalGrandpaShort' : 'relationships.paternalGrandmaShort';
+
     return {
-      label: `${prefix}${role}`,
-      shortLabel: isMale ? `${isMaternal ? 'Mat.' : 'Pat.'} Grandpa` : `${isMaternal ? 'Mat.' : 'Pat.'} Grandma`,
+      label: translate(labelKey),
+      shortLabel: translate(shortLabelKey),
+      labelKey,
+      shortLabelKey,
       icon: isMaternal ? (isMale ? '👴🏼' : '👵🏼') : (isMale ? '👴' : '👵'),
       badgeBg: isMaternal ? '#f0fdf4' : '#eff6ff',
       badgeBorder: isMaternal ? '#22c55e' : '#3b82f6',
@@ -244,11 +280,15 @@ function categorizePath(
   if (kinds === 'parent,parent,child') {
     const firstParent = personMap.get(path[0].personId);
     const isMaternal = firstParent?.gender === 'female';
-    const prefix = isMaternal ? 'Maternal ' : 'Paternal ';
-    const role = isMale ? 'Uncle' : isFemale ? 'Aunt' : 'Uncle/Aunt';
+    const key = isMaternal
+      ? isMale ? 'relationships.maternalUncle' : isFemale ? 'relationships.maternalAunt' : 'relationships.maternalUncleAunt'
+      : isMale ? 'relationships.paternalUncle' : isFemale ? 'relationships.paternalAunt' : 'relationships.paternalUncleAunt';
+    const label = translate(key);
     return {
-      label: `${prefix}${role}`,
-      shortLabel: `${prefix}${role}`,
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: isMaternal ? (isMale ? '🧔' : '👩‍🦰') : (isMale ? '👨‍💼' : '👩‍💼'),
       badgeBg: isMaternal ? '#ecfdf5' : '#f0f9ff',
       badgeBorder: isMaternal ? '#10b981' : '#0284c7',
@@ -261,10 +301,13 @@ function categorizePath(
   if (kinds === 'parent,parent,child,child') {
     const firstParent = personMap.get(path[0].personId);
     const isMaternal = firstParent?.gender === 'female';
-    const prefix = isMaternal ? 'Maternal ' : 'Paternal ';
+    const key = isMaternal ? 'relationships.maternalCousin' : 'relationships.paternalCousin';
+    const label = translate(key);
     return {
-      label: `${prefix}Cousin`,
-      shortLabel: `${prefix}Cousin`,
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: isMaternal ? '🌿' : '🔷',
       badgeBg: isMaternal ? '#fefce8' : '#e0e7ff',
       badgeBorder: isMaternal ? '#eab308' : '#6366f1',
@@ -275,10 +318,13 @@ function categorizePath(
 
   // 8. In-laws
   if (kinds.startsWith('spouse,parent') || kinds.startsWith('parent,spouse')) {
-    const role = isMale ? 'Father-in-law' : isFemale ? 'Mother-in-law' : 'Parent-in-law';
+    const key = isMale ? 'relationships.fatherInLaw' : isFemale ? 'relationships.motherInLaw' : 'relationships.parentInLaw';
+    const label = translate(key);
     return {
-      label: role,
-      shortLabel: role,
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: '🤝',
       badgeBg: '#fef2f2',
       badgeBorder: '#f87171',
@@ -287,10 +333,13 @@ function categorizePath(
     };
   }
   if (kinds === 'child,spouse') {
-    const role = isMale ? 'Son-in-law' : isFemale ? 'Daughter-in-law' : 'Child-in-law';
+    const key = isMale ? 'relationships.sonInLaw' : isFemale ? 'relationships.daughterInLaw' : 'relationships.childInLaw';
+    const label = translate(key);
     return {
-      label: role,
-      shortLabel: role,
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: '💐',
       badgeBg: '#fef2f2',
       badgeBorder: '#f87171',
@@ -301,10 +350,13 @@ function categorizePath(
 
   // 9. Grandchildren (child -> child)
   if (kinds === 'child,child') {
-    const role = isMale ? 'Grandson' : isFemale ? 'Granddaughter' : 'Grandchild';
+    const key = isMale ? 'relationships.grandson' : isFemale ? 'relationships.granddaughter' : 'relationships.grandchild';
+    const label = translate(key);
     return {
-      label: role,
-      shortLabel: role,
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: '🌟',
       badgeBg: '#fdf4ff',
       badgeBorder: '#d946ef',
@@ -315,10 +367,13 @@ function categorizePath(
 
   // 10. Nephew / Niece (parent -> child -> child)
   if (kinds === 'parent,child,child') {
-    const role = isMale ? 'Nephew' : isFemale ? 'Niece' : 'Niece/Nephew';
+    const key = isMale ? 'relationships.nephew' : isFemale ? 'relationships.niece' : 'relationships.nieceNephew';
+    const label = translate(key);
     return {
-      label: role,
-      shortLabel: role,
+      label,
+      shortLabel: label,
+      labelKey: key,
+      shortLabelKey: key,
       icon: '✨',
       badgeBg: '#f5f3ff',
       badgeBorder: '#a855f7',
@@ -328,11 +383,13 @@ function categorizePath(
   }
 
   // Default fallback with calculated label
-  const fallbackLabel = getRelationshipLabel(path[0]?.personId ? anchorIdFromMap(path, personMap) : '', target.id, Array.from(personMap.values()), []) || 'Relative';
+  const fallbackLabel = getRelationshipLabel(path[0]?.personId ? anchorIdFromMap(path, personMap) : '', target.id, Array.from(personMap.values()), [], translate) || translate('relationships.relative');
 
   return {
     label: fallbackLabel,
     shortLabel: fallbackLabel,
+    labelKey: 'relationships.relative',
+    shortLabelKey: 'relationships.relative',
     icon: '👤',
     badgeBg: '#f3f4f6',
     badgeBorder: '#9ca3af',
@@ -352,10 +409,11 @@ export function getRelationshipLabel(
   anchorId: string,
   targetId: string,
   persons: Person[],
-  relationships: Relationship[]
+  relationships: Relationship[],
+  translate: TranslatorFn = defaultTranslator
 ): string | null {
-  if (anchorId === targetId) return 'Me';
-  const meta = getRelationMeta(anchorId, targetId, persons, relationships);
+  if (anchorId === targetId) return translate('relationships.me');
+  const meta = getRelationMeta(anchorId, targetId, persons, relationships, translate);
   return meta.label;
 }
 
@@ -363,24 +421,34 @@ export function getRelationshipLabel(
 export function getImmediateRelatives(
   personId: string,
   persons: Person[],
-  relationships: Relationship[]
-): { person: Person; label: string }[] {
+  relationships: Relationship[],
+  translate: TranslatorFn = defaultTranslator
+): { person: Person; label: string; labelKey: string }[] {
   const adj = buildAdjacency(relationships);
   const personMap = new Map(persons.map(p => [p.id, p]));
   const adj_ = adj.get(personId) ?? { parents: [], children: [], spouses: [] };
-  const results: { person: Person; label: string }[] = [];
+  const results: { person: Person; label: string; labelKey: string }[] = [];
 
   for (const pid of adj_.parents) {
     const p = personMap.get(pid);
-    if (p) results.push({ person: p, label: p.gender === 'male' ? 'Father' : p.gender === 'female' ? 'Mother' : 'Parent' });
+    if (p) {
+      const key = p.gender === 'male' ? 'relationships.father' : p.gender === 'female' ? 'relationships.mother' : 'relationships.parent';
+      results.push({ person: p, label: translate(key), labelKey: key });
+    }
   }
   for (const sid of adj_.spouses) {
     const p = personMap.get(sid);
-    if (p) results.push({ person: p, label: p.gender === 'male' ? 'Husband' : p.gender === 'female' ? 'Wife' : 'Spouse' });
+    if (p) {
+      const key = p.gender === 'male' ? 'relationships.husband' : p.gender === 'female' ? 'relationships.wife' : 'relationships.spouse';
+      results.push({ person: p, label: translate(key), labelKey: key });
+    }
   }
   for (const cid of adj_.children) {
     const p = personMap.get(cid);
-    if (p) results.push({ person: p, label: p.gender === 'male' ? 'Son' : p.gender === 'female' ? 'Daughter' : 'Child' });
+    if (p) {
+      const key = p.gender === 'male' ? 'relationships.son' : p.gender === 'female' ? 'relationships.daughter' : 'relationships.child';
+      results.push({ person: p, label: translate(key), labelKey: key });
+    }
   }
 
   return results;

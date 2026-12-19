@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useMemo, type WheelEvent, type MouseEvent, type TouchEvent } from 'react';
 import type { Person, Relationship } from '../types';
+import { useTranslation } from '../i18n';
 import { getRelationMeta } from '../services/relationshipEngine';
 import { computeTreeLayout, NODE_W, NODE_H } from '../services/treeLayout';
 import type { LayoutNode } from '../services/treeLayout';
@@ -264,6 +265,7 @@ export function TreeVisualization({
   onPersonClick,
 }: TreeVisualizationProps) {
   const { settings } = useSettings();
+  const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
   const [isPanning, setIsPanning] = useState(false);
@@ -384,19 +386,19 @@ export function TreeVisualization({
       }
     } catch (e) {
       console.error('Tree export failed', e);
-      setExportError('Export failed. Please try again.');
+      setExportError(t('treeView.exportFailed'));
     } finally {
       setExporting(false);
     }
-  }, [contentBox, exportName]);
+  }, [contentBox, exportName, t]);
 
   if (persons.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-gray-400 dark:text-gray-500">
         <div className="text-center">
           <div className="text-6xl mb-4">🌳</div>
-          <p className="text-lg font-medium">Your family tree is empty</p>
-          <p className="text-sm mt-1">Tap + to add your first family member</p>
+          <p className="text-lg font-medium">{t('treeView.emptyTreeTitle')}</p>
+          <p className="text-sm mt-1">{t('treeView.emptyTreeSubtitle')}</p>
         </div>
       </div>
     );
@@ -441,31 +443,31 @@ export function TreeVisualization({
         <button
           onClick={zoomIn}
           className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-xl font-bold"
-          aria-label="Zoom in"
+          aria-label={t('treeView.zoomIn')}
         >+</button>
         <button
           onClick={zoomOut}
           className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-xl font-bold"
-          aria-label="Zoom out"
+          aria-label={t('treeView.zoomOut')}
         >−</button>
         <button
           onClick={fitToScreen}
           className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-sm font-bold"
-          aria-label="Fit to screen"
+          aria-label={t('treeView.fitToScreen')}
         >⊡</button>
         <button
           onClick={() => handleExport('png')}
           disabled={exporting || !contentBox}
           className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-base disabled:opacity-50"
-          aria-label="Export as PNG"
-          title="Export as image (PNG)"
+          aria-label={t('treeView.exportPng')}
+          title={t('treeView.exportPng')}
         >🖼️</button>
         <button
           onClick={() => handleExport('pdf')}
           disabled={exporting || !contentBox}
           className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-base disabled:opacity-50"
-          aria-label="Export as PDF"
-          title="Export as PDF"
+          aria-label={t('treeView.exportPdf')}
+          title={t('treeView.exportPdf')}
         >{exporting ? '…' : '📄'}</button>
       </div>
 
@@ -477,12 +479,12 @@ export function TreeVisualization({
 
       {/* ── Gender legend ── */}
       <div className="absolute bottom-4 left-4 z-10 flex gap-2 p-2 rounded-xl bg-white/90 dark:bg-gray-800/90 backdrop-blur border border-gray-200 dark:border-gray-700 shadow-sm">
-        <span className="text-[11px] font-semibold text-gray-500 self-center mr-1">Gender:</span>
+        <span className="text-[11px] font-semibold text-gray-500 self-center mr-1">{t('treeView.genderLegend')}</span>
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-blue-50 border-blue-300 text-blue-700">
-          <span className="text-blue-600 font-bold text-sm">♂</span> Male
+          <span className="text-blue-600 font-bold text-sm">♂</span> {t('person.male')}
         </span>
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-pink-50 border-pink-300 text-pink-700">
-          <span className="text-pink-500 font-bold text-sm">♀</span> Female
+          <span className="text-pink-500 font-bold text-sm">♀</span> {t('person.female')}
         </span>
       </div>
 

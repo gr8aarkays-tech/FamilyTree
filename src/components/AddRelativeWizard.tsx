@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { Person, Relationship, RelationshipType } from '../types';
+import { useTranslation } from '../i18n';
 
 interface AddRelativeWizardProps {
   currentPerson: Person;
@@ -21,22 +22,24 @@ type Step = 'choose-relation' | 'select-existing' | 'add-new';
 type RelKind = 'parent' | 'child' | 'spouse' | 'sibling';
 
 type RelOption = {
-  label: string;
+  id: string;
+  labelKey: string;
   kind: RelKind;
 };
 
 const REL_OPTIONS: RelOption[] = [
-  { label: '👨 Father', kind: 'parent' },
-  { label: '👩 Mother', kind: 'parent' },
-  { label: '👦 Son', kind: 'child' },
-  { label: '👧 Daughter', kind: 'child' },
-  { label: '👫 Spouse / Partner', kind: 'spouse' },
-  { label: '👱 Brother / Sister', kind: 'sibling' },
+  { id: 'father', labelKey: 'wizard.father', kind: 'parent' },
+  { id: 'mother', labelKey: 'wizard.mother', kind: 'parent' },
+  { id: 'son', labelKey: 'wizard.son', kind: 'child' },
+  { id: 'daughter', labelKey: 'wizard.daughter', kind: 'child' },
+  { id: 'spouse', labelKey: 'wizard.spousePartner', kind: 'spouse' },
+  { id: 'sibling', labelKey: 'wizard.brotherSister', kind: 'sibling' },
 ];
 
 export function AddRelativeWizard({
   currentPerson, allPersons, relationships, onSaveNewPerson, onLinkExisting, onCancel,
 }: AddRelativeWizardProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<Step>('choose-relation');
   const [selectedRel, setSelectedRel] = useState<RelOption | null>(null);
   const [existingId, setExistingId] = useState('');
@@ -109,9 +112,9 @@ export function AddRelativeWizard({
         <div className="space-y-4">
           <div>
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              Add a relation for <strong>{currentPerson.firstName} {currentPerson.lastName}</strong>
+              {t('wizard.addRelationFor')} <strong>{currentPerson.firstName} {currentPerson.lastName}</strong>
             </p>
-            <p className="text-xs text-gray-400 mt-1">Select relationship type:</p>
+            <p className="text-xs text-gray-400 mt-1">{t('wizard.selectRelationType')}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -119,19 +122,19 @@ export function AddRelativeWizard({
               const disabled = opt.kind === 'sibling' && !sharedParentId;
               return (
                 <button
-                  key={opt.label}
+                  key={opt.id}
                   type="button"
                   disabled={disabled}
                   onClick={() => setSelectedRel(opt)}
                   className={`py-3 px-3 rounded-xl border-2 text-sm transition-colors text-left font-medium ${
                     disabled
                       ? 'border-gray-100 dark:border-gray-700 text-gray-300 dark:text-gray-600 cursor-not-allowed'
-                      : selectedRel?.label === opt.label
+                      : selectedRel?.id === opt.id
                       ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
                       : 'border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-blue-900/10'
                   }`}
                 >
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </button>
               );
             })}
@@ -139,20 +142,20 @@ export function AddRelativeWizard({
 
           {!sharedParentId && (
             <p className="text-xs text-gray-400 dark:text-gray-500">
-              Tip: add a parent for {currentPerson.firstName} first to add a brother or sister.
+              {t('wizard.siblingTip', { name: currentPerson.firstName })}
             </p>
           )}
 
           {selectedRel && (
             <div className="pt-2 border-t border-gray-100 dark:border-gray-700 space-y-2">
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Choose person source:</p>
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('wizard.chooseSource')}</p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setStep('add-new')}
                   className="flex-1 py-2.5 px-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 text-sm transition-colors"
                 >
-                  ➕ Add New Person
+                  {t('wizard.addNewPerson')}
                 </button>
                 {allPersons.length > 1 && (
                   <button
@@ -160,7 +163,7 @@ export function AddRelativeWizard({
                     onClick={() => setStep('select-existing')}
                     className="flex-1 py-2.5 px-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-50 dark:hover:bg-gray-700 text-sm transition-colors"
                   >
-                    🔗 Link Existing
+                    {t('wizard.linkExisting')}
                   </button>
                 )}
               </div>
@@ -172,13 +175,13 @@ export function AddRelativeWizard({
       {/* Step 3a: select existing */}
       {step === 'select-existing' && (
         <div className="space-y-3">
-          <p className="text-sm text-gray-600 dark:text-gray-300">Select an existing person:</p>
+          <p className="text-sm text-gray-600 dark:text-gray-300">{t('wizard.selectExistingPerson')}</p>
           <select
             className={inputClass}
             value={existingId}
             onChange={e => setExistingId(e.target.value)}
           >
-            <option value="">— Select person —</option>
+            <option value="">{t('wizard.selectPersonPlaceholder')}</option>
             {allPersons
               .filter(p => p.id !== currentPerson.id)
               .map(p => (
@@ -186,13 +189,13 @@ export function AddRelativeWizard({
               ))}
           </select>
           <div className="flex gap-3">
-            <button onClick={() => setStep('choose-relation')} className="flex-1 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-medium">← Back</button>
+            <button onClick={() => setStep('choose-relation')} className="flex-1 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-medium">{t('wizard.back')}</button>
             <button
               onClick={handleLinkExisting}
               disabled={!existingId}
               className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 disabled:opacity-50 transition-colors"
             >
-              Link
+              {t('wizard.link')}
             </button>
           </div>
         </div>
@@ -201,17 +204,19 @@ export function AddRelativeWizard({
       {/* Step 3b: add new */}
       {step === 'add-new' && (
         <div className="space-y-3">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Adding: <strong>{selectedRel?.label}</strong> of {currentPerson.firstName}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {t('wizard.addingRelationOf', { relation: selectedRel ? t(selectedRel.labelKey) : '', name: currentPerson.firstName })}
+          </p>
           <div>
-            <label className={labelClass}>First Name *</label>
+            <label className={labelClass}>{t('person.firstName')} *</label>
             <input className={inputClass} value={firstName} onChange={e => setFirstName(e.target.value)} autoFocus />
           </div>
           <div>
-            <label className={labelClass}>Last Name</label>
+            <label className={labelClass}>{t('person.lastName')}</label>
             <input className={inputClass} value={lastName} onChange={e => setLastName(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass}>Gender</label>
+            <label className={labelClass}>{t('person.gender')}</label>
             <div className="flex gap-2">
               {(['male', 'female', 'other'] as const).map(g => (
                 <button key={g} type="button" onClick={() => setGender(g)}
@@ -222,23 +227,23 @@ export function AddRelativeWizard({
             </div>
           </div>
           <div>
-            <label className={labelClass}>Date of Birth</label>
+            <label className={labelClass}>{t('person.dob')}</label>
             <input type="date" className={inputClass} value={dob} onChange={e => setDob(e.target.value)} />
           </div>
           <div className="flex gap-3">
-            <button onClick={() => setStep('choose-relation')} className="flex-1 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-medium">← Back</button>
+            <button onClick={() => setStep('choose-relation')} className="flex-1 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-medium">{t('wizard.back')}</button>
             <button
               onClick={handleSaveNew}
               disabled={!firstName.trim()}
               className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 disabled:opacity-50 transition-colors"
             >
-              Add Person
+              {t('person.addPerson')}
             </button>
           </div>
         </div>
       )}
 
-      <button onClick={onCancel} className="w-full text-sm text-gray-400 hover:underline">Cancel</button>
+      <button onClick={onCancel} className="w-full text-sm text-gray-400 hover:underline">{t('common.cancel')}</button>
     </div>
   );
 }

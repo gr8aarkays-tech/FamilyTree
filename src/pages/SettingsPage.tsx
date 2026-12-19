@@ -1,9 +1,11 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useTranslation } from '../i18n';
 import type { BaseTheme, VisualTheme, ReminderTiming } from '../types';
 import { exportBackup, importBackup } from '../services/db';
 import { requestNotificationPermission } from '../services/reminderEngine';
+import { LanguageSelector } from '../components/LanguageSelector';
 import {
   isConfigured as isDriveConfigured,
   isConnected as isDriveConnected,
@@ -18,6 +20,8 @@ import type { DriveFile } from '../services/googleDrive';
 export default function SettingsPage() {
   const { settings, updateSettings } = useSettings();
   const { user, signIn, signOut, configured: authConfigured } = useAuth();
+  const { t, formatDateTime } = useTranslation();
+
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
   const [importError, setImportError] = useState('');
@@ -119,7 +123,7 @@ export default function SettingsPage() {
         await importBackup(rawJson);
         window.location.reload();
       } catch (err) {
-        setImportError((err as Error).message || 'Invalid backup file. Please try again.');
+        setImportError((err as Error).message || t('settings.invalidBackupFile'));
       }
     };
     reader.readAsText(file);
@@ -127,7 +131,7 @@ export default function SettingsPage() {
 
   async function handleEnableNotifications() {
     const ok = await requestNotificationPermission();
-    if (!ok) alert('Notifications were denied. Please enable them in browser settings.');
+    if (!ok) alert(t('settings.notificationsDenied'));
   }
 
   async function handleAuthSignIn() {
@@ -149,19 +153,26 @@ export default function SettingsPage() {
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-4 py-3">
-        <h1 className="text-lg font-bold text-gray-800 dark:text-white">Settings</h1>
+        <h1 className="text-lg font-bold text-gray-800 dark:text-white">{t('settings.title')}</h1>
       </div>
 
       <div className="p-4 space-y-5 max-w-xl mx-auto pb-24">
 
+        {/* Language Selection */}
+        <SettingsSection title={t('settings.languageSection')}>
+          <div className="p-4">
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('settings.language')}</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">{t('settings.languageDesc')}</p>
+            <LanguageSelector variant="buttons" />
+          </div>
+        </SettingsSection>
+
         {/* Account */}
-        <SettingsSection title="Account">
+        <SettingsSection title={t('settings.account')}>
           {!authConfigured ? (
             <div className="px-4 py-3">
               <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                Google sign-in is not configured for this build. Set the
-                <code className="mx-1 px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-xs">VITE_GOOGLE_CLIENT_ID</code>
-                environment variable to enable accounts and tree sharing.
+                {t('settings.googleNotConfigured')}
               </p>
             </div>
           ) : user ? (
@@ -179,20 +190,20 @@ export default function SettingsPage() {
                   {user.name && <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{user.email}</p>}
                 </div>
               </div>
-              <button onClick={signOut} className="text-sm text-red-500 font-medium hover:underline shrink-0">Sign out</button>
+              <button onClick={signOut} className="text-sm text-red-500 font-medium hover:underline shrink-0">{t('nav.signOut')}</button>
             </div>
           ) : (
             <div className={rowClass}>
               <div>
-                <p className={labelClass}>Sign in with Google</p>
-                <p className={subLabelClass}>Needed to share trees and sync to Drive</p>
+                <p className={labelClass}>{t('nav.signInWithGoogle')}</p>
+                <p className={subLabelClass}>{t('settings.signInSub')}</p>
               </div>
               <button
                 onClick={handleAuthSignIn}
                 disabled={authBusy}
                 className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50 shrink-0"
               >
-                {authBusy ? 'Signing in…' : 'Sign in'}
+                {authBusy ? t('nav.signingIn') : t('nav.signIn')}
               </button>
             </div>
           )}
@@ -200,106 +211,106 @@ export default function SettingsPage() {
         </SettingsSection>
 
         {/* Appearance */}
-        <SettingsSection title="Appearance">
+        <SettingsSection title={t('settings.appearance')}>
           <div className={rowClass}>
             <div>
-              <p className={labelClass}>Base Theme</p>
+              <p className={labelClass}>{t('settings.baseTheme')}</p>
             </div>
             <select
               value={settings.baseTheme}
               onChange={e => updateSettings({ baseTheme: e.target.value as BaseTheme })}
               className="text-sm rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1"
             >
-              <option value="system">System</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-              <option value="high-contrast">High Contrast</option>
+              <option value="system">{t('settings.system')}</option>
+              <option value="light">{t('settings.light')}</option>
+              <option value="dark">{t('settings.dark')}</option>
+              <option value="high-contrast">{t('settings.highContrast')}</option>
             </select>
           </div>
 
           <div className={rowClass}>
-            <p className={labelClass}>Visual Theme</p>
+            <p className={labelClass}>{t('settings.visualTheme')}</p>
             <select
               value={settings.visualTheme}
               onChange={e => updateSettings({ visualTheme: e.target.value as VisualTheme })}
               className="text-sm rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1"
             >
-              {(['classic','elegant','modern','nature','heritage','minimal'] as VisualTheme[]).map(t => (
-                <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+              {(['classic','elegant','modern','nature','heritage','minimal'] as VisualTheme[]).map(visualThemeOpt => (
+                <option key={visualThemeOpt} value={visualThemeOpt}>{t(`settings.${visualThemeOpt}`)}</option>
               ))}
             </select>
           </div>
 
           <div className={rowClass}>
-            <p className={labelClass}>Male color</p>
+            <p className={labelClass}>{t('settings.maleColor')}</p>
             <input type="color" value={settings.maleColor} onChange={e => updateSettings({ maleColor: e.target.value })} className="w-8 h-8 rounded border-0 cursor-pointer" />
           </div>
           <div className={rowClass}>
-            <p className={labelClass}>Female color</p>
+            <p className={labelClass}>{t('settings.femaleColor')}</p>
             <input type="color" value={settings.femaleColor} onChange={e => updateSettings({ femaleColor: e.target.value })} className="w-8 h-8 rounded border-0 cursor-pointer" />
           </div>
           <div className={rowClass}>
-            <p className={labelClass}>Other / Unknown color</p>
+            <p className={labelClass}>{t('settings.otherColor')}</p>
             <input type="color" value={settings.otherColor} onChange={e => updateSettings({ otherColor: e.target.value })} className="w-8 h-8 rounded border-0 cursor-pointer" />
           </div>
         </SettingsSection>
 
         {/* Notifications */}
-        <SettingsSection title="Notifications">
+        <SettingsSection title={t('settings.notifications')}>
           <div className={rowClass}>
             <div>
-              <p className={labelClass}>Birthday reminders</p>
+              <p className={labelClass}>{t('settings.birthdayReminders')}</p>
             </div>
             <Toggle value={settings.birthdayReminders} onChange={v => updateSettings({ birthdayReminders: v })} />
           </div>
           <div className={rowClass}>
             <div>
-              <p className={labelClass}>Death anniversary reminders</p>
+              <p className={labelClass}>{t('settings.deathAnniversaryReminders')}</p>
             </div>
             <Toggle value={settings.deathAnniversaryReminders} onChange={v => updateSettings({ deathAnniversaryReminders: v })} />
           </div>
           <div className={rowClass}>
-            <p className={labelClass}>Default timing</p>
+            <p className={labelClass}>{t('settings.defaultTiming')}</p>
             <select
               value={settings.defaultReminderTiming}
               onChange={e => updateSettings({ defaultReminderTiming: e.target.value as ReminderTiming })}
               className="text-sm rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1"
             >
-              <option value="same-day">On the day</option>
-              <option value="1-day">1 day before</option>
-              <option value="3-days">3 days before</option>
-              <option value="7-days">7 days before</option>
+              <option value="same-day">{t('reminders.onTheDay')}</option>
+              <option value="1-day">{t('reminders.oneDayBefore')}</option>
+              <option value="3-days">{t('reminders.threeDaysBefore')}</option>
+              <option value="7-days">{t('reminders.sevenDaysBefore')}</option>
             </select>
           </div>
           <div className={rowClass}>
             <div>
-              <p className={labelClass}>Browser notifications</p>
-              <p className={subLabelClass}>Required for push alerts</p>
+              <p className={labelClass}>{t('settings.browserNotifications')}</p>
+              <p className={subLabelClass}>{t('settings.browserNotificationsSub')}</p>
             </div>
             <button onClick={handleEnableNotifications} className="text-sm text-blue-500 font-medium hover:underline">
-              Enable
+              {t('settings.enable')}
             </button>
           </div>
         </SettingsSection>
 
         {/* Data */}
-        <SettingsSection title="Data & Backup">
+        <SettingsSection title={t('settings.dataBackup')}>
           <div className={rowClass}>
             <div>
-              <p className={labelClass}>Export backup</p>
-              <p className={subLabelClass}>Download all family data as JSON</p>
+              <p className={labelClass}>{t('settings.exportBackup')}</p>
+              <p className={subLabelClass}>{t('settings.exportBackupSub')}</p>
             </div>
             <button onClick={handleExport} className="text-sm text-blue-500 font-medium hover:underline">
-              {exportSuccess ? '✓ Exported' : 'Export'}
+              {exportSuccess ? t('settings.exported') : t('common.export')}
             </button>
           </div>
           <div className={rowClass}>
             <div>
-              <p className={labelClass}>Import backup</p>
-              <p className={subLabelClass}>Restore from a JSON backup file</p>
+              <p className={labelClass}>{t('settings.importBackup')}</p>
+              <p className={subLabelClass}>{t('settings.importBackupSub')}</p>
             </div>
             <label className="text-sm text-blue-500 font-medium hover:underline cursor-pointer">
-              Import
+              {t('common.import')}
               <input type="file" accept=".json" className="hidden" onChange={handleImport} />
             </label>
           </div>
@@ -307,31 +318,29 @@ export default function SettingsPage() {
         </SettingsSection>
 
         {/* Google Drive */}
-        <SettingsSection title="Google Drive Backup">
+        <SettingsSection title={t('settings.googleDriveBackup')}>
           {!driveConfigured ? (
             <div className="px-4 py-3">
               <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                Google Drive sync is not configured for this build. Set the
-                <code className="mx-1 px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-xs">VITE_GOOGLE_CLIENT_ID</code>
-                environment variable to a Google OAuth client id to enable cloud backups.
+                {t('settings.driveNotConfigured')}
               </p>
             </div>
           ) : (
             <>
               <div className={rowClass}>
                 <div>
-                  <p className={labelClass}>Google account</p>
+                  <p className={labelClass}>{t('settings.googleAccount')}</p>
                   <p className={subLabelClass}>
                     {driveConnected
                       ? backupInfo?.modifiedTime
-                        ? `Last backup ${formatDateTime(backupInfo.modifiedTime)}`
-                        : 'Connected'
-                      : 'Not connected'}
+                        ? t('settings.lastBackup', { time: formatDateTime(backupInfo.modifiedTime) })
+                        : t('settings.connected')
+                      : t('settings.notConnected')}
                   </p>
                 </div>
                 {driveConnected ? (
                   <button onClick={handleDriveDisconnect} className="text-sm text-red-500 font-medium hover:underline">
-                    Disconnect
+                    {t('settings.disconnect')}
                   </button>
                 ) : (
                   <button
@@ -339,42 +348,42 @@ export default function SettingsPage() {
                     disabled={driveBusy !== ''}
                     className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
                   >
-                    {driveBusy === 'connect' ? 'Connecting…' : 'Connect'}
+                    {driveBusy === 'connect' ? t('settings.connecting') : t('settings.connect')}
                   </button>
                 )}
               </div>
 
               <div className={rowClass}>
                 <div>
-                  <p className={labelClass}>Back up now</p>
-                  <p className={subLabelClass}>Save all family data to your Drive app folder</p>
+                  <p className={labelClass}>{t('settings.backUpNow')}</p>
+                  <p className={subLabelClass}>{t('settings.backUpNowSub')}</p>
                 </div>
                 <button
                   onClick={handleDriveBackup}
                   disabled={driveBusy !== ''}
                   className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
                 >
-                  {driveBusy === 'backup' ? 'Backing up…' : 'Back up'}
+                  {driveBusy === 'backup' ? t('settings.backingUp') : t('settings.backUp')}
                 </button>
               </div>
 
               <div className={rowClass}>
                 <div>
-                  <p className={labelClass}>Restore from Drive</p>
-                  <p className={subLabelClass}>Replace local data with the Drive backup</p>
+                  <p className={labelClass}>{t('settings.restoreFromDrive')}</p>
+                  <p className={subLabelClass}>{t('settings.restoreFromDriveSub')}</p>
                 </div>
                 <button
                   onClick={handleDriveRestore}
                   disabled={driveBusy !== ''}
                   className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
                 >
-                  {driveBusy === 'restore' ? 'Restoring…' : 'Restore'}
+                  {driveBusy === 'restore' ? t('settings.restoring') : t('settings.restore')}
                 </button>
               </div>
 
               {settings.lastSyncedAt && (
                 <div className={rowClass}>
-                  <p className={labelClass}>Last synced</p>
+                  <p className={labelClass}>{t('settings.lastSynced')}</p>
                   <span className="text-sm text-gray-400">{formatDateTime(settings.lastSyncedAt)}</span>
                 </div>
               )}
@@ -388,33 +397,28 @@ export default function SettingsPage() {
         </SettingsSection>
 
         {/* Privacy */}
-        <SettingsSection title="Privacy">
+        <SettingsSection title={t('settings.privacy')}>
           <div className="px-4 py-3">
             <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-              Your family data is stored on this device only. No data is sent to any server unless you explicitly enable sharing or Google Drive sync.
+              {t('settings.privacyText')}
             </p>
           </div>
         </SettingsSection>
 
         {/* About */}
-        <SettingsSection title="About">
+        <SettingsSection title={t('settings.about')}>
           <div className={rowClass}>
-            <p className={labelClass}>Version</p>
+            <p className={labelClass}>{t('settings.version')}</p>
             <span className="text-sm text-gray-400">1.0.0</span>
           </div>
           <div className={rowClass}>
-            <p className={labelClass}>Storage</p>
-            <span className="text-sm text-gray-400">Local device (IndexedDB)</span>
+            <p className={labelClass}>{t('settings.storage')}</p>
+            <span className="text-sm text-gray-400">{t('settings.localStorage')}</span>
           </div>
         </SettingsSection>
       </div>
     </div>
   );
-}
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {

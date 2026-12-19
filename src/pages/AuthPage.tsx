@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useTranslation } from '../i18n';
+import { LanguageSelector } from '../components/LanguageSelector';
 
 type AuthMode = 'login' | 'register' | 'reset';
 
@@ -12,6 +14,7 @@ interface AuthPageProps {
 
 export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
   const { signInWithGoogle, signInEmail, registerEmail, sendPasswordReset, firebaseConfigured } = useAuth();
+  const { t } = useTranslation();
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
@@ -26,13 +29,13 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
 
   function friendlyError(e: unknown): string {
     const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes('email-already-in-use')) return 'An account with this email already exists.';
-    if (msg.includes('invalid-email')) return 'Please enter a valid email address.';
-    if (msg.includes('weak-password')) return 'Password must be at least 6 characters.';
+    if (msg.includes('email-already-in-use')) return t('auth.emailAlreadyInUse');
+    if (msg.includes('invalid-email')) return t('auth.invalidEmail');
+    if (msg.includes('weak-password')) return t('auth.weakPassword');
     if (msg.includes('user-not-found') || msg.includes('wrong-password') || msg.includes('invalid-credential'))
-      return 'Incorrect email or password.';
-    if (msg.includes('too-many-requests')) return 'Too many attempts. Please try again later.';
-    if (msg.includes('popup-closed-by-user')) return 'Sign-in popup was closed. Please try again.';
+      return t('auth.incorrectCredentials');
+    if (msg.includes('too-many-requests')) return t('auth.tooManyAttempts');
+    if (msg.includes('popup-closed-by-user')) return t('auth.popupClosed');
     return msg;
   }
 
@@ -54,7 +57,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
     setError('');
 
     if (mode === 'reset') {
-      if (!email.trim()) { setError('Enter your email address.'); return; }
+      if (!email.trim()) { setError(t('auth.enterEmail')); return; }
       setBusy(true);
       try {
         await sendPasswordReset(email.trim());
@@ -68,10 +71,10 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
     }
 
     if (mode === 'register') {
-      if (!name.trim()) { setError('Please enter your name.'); return; }
-      if (!email.trim()) { setError('Please enter your email.'); return; }
-      if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
-      if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
+      if (!name.trim()) { setError(t('auth.enterName')); return; }
+      if (!email.trim()) { setError(t('auth.invalidEmail')); return; }
+      if (password.length < 6) { setError(t('auth.weakPassword')); return; }
+      if (password !== confirmPassword) { setError(t('auth.passwordsDoNotMatch')); return; }
       setBusy(true);
       try {
         await registerEmail(email.trim(), password, name.trim());
@@ -85,8 +88,8 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
     }
 
     // login
-    if (!email.trim()) { setError('Please enter your email.'); return; }
-    if (!password) { setError('Please enter your password.'); return; }
+    if (!email.trim()) { setError(t('auth.invalidEmail')); return; }
+    if (!password) { setError(t('auth.enterPassword')); return; }
     setBusy(true);
     try {
       await signInEmail(email.trim(), password);
@@ -99,17 +102,22 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-screen">
+    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-screen relative">
+      {/* Top right language switch */}
+      <div className="absolute top-4 right-4 z-10">
+        <LanguageSelector variant="compact" />
+      </div>
+
       <div className="w-full max-w-sm space-y-5">
 
         {/* Logo */}
         <div className="text-center">
           <div className="text-6xl mb-3">🌳</div>
-          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Family Tree</h1>
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">{t('auth.appTitle')}</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            {mode === 'login' && 'Sign in to continue'}
-            {mode === 'register' && 'Create your account'}
-            {mode === 'reset' && 'Reset your password'}
+            {mode === 'login' && t('auth.signInToContinue')}
+            {mode === 'register' && t('auth.createAccount')}
+            {mode === 'reset' && t('auth.resetPassword')}
           </p>
         </div>
 
@@ -127,12 +135,12 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
                 <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
                 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
               </svg>
-              {busy ? 'Signing in…' : 'Continue with Google'}
+              {busy ? t('nav.signingIn') : t('auth.continueWithGoogle')}
             </button>
 
             <div className="flex items-center gap-3">
               <div className="flex-1 h-px bg-gray-200 dark:bg-gray-600" />
-              <span className="text-xs text-gray-400 dark:text-gray-500">or</span>
+              <span className="text-xs text-gray-400 dark:text-gray-500">{t('auth.or')}</span>
               <div className="flex-1 h-px bg-gray-200 dark:bg-gray-600" />
             </div>
           </>
@@ -141,7 +149,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
         {/* Reset password success */}
         {mode === 'reset' && resetSent && (
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-2xl p-4 text-sm text-green-700 dark:text-green-300 text-center">
-            ✅ Password reset email sent! Check your inbox.
+            {t('auth.resetEmailSent')}
           </div>
         )}
 
@@ -152,7 +160,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
               <input
                 className={inputClass}
                 type="text"
-                placeholder="Your name"
+                placeholder={t('auth.yourName')}
                 value={name}
                 onChange={e => setName(e.target.value)}
                 autoFocus
@@ -161,7 +169,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
             <input
               className={inputClass}
               type="email"
-              placeholder="Email address"
+              placeholder={t('auth.emailAddress')}
               value={email}
               onChange={e => setEmail(e.target.value)}
               autoFocus={mode !== 'register'}
@@ -170,7 +178,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
               <input
                 className={inputClass}
                 type="password"
-                placeholder="Password"
+                placeholder={t('auth.password')}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
               />
@@ -179,7 +187,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
               <input
                 className={inputClass}
                 type="password"
-                placeholder="Confirm password"
+                placeholder={t('auth.confirmPassword')}
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
               />
@@ -194,7 +202,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
               disabled={busy}
               className="w-full py-4 rounded-2xl bg-blue-500 text-white font-semibold text-base hover:bg-blue-600 transition-colors disabled:opacity-50 shadow-md"
             >
-              {busy ? '…' : mode === 'login' ? 'Sign In' : mode === 'register' ? 'Create Account' : 'Send Reset Email'}
+              {busy ? '…' : mode === 'login' ? t('auth.signIn') : mode === 'register' ? t('auth.createAccountBtn') : t('auth.sendResetEmail')}
             </button>
           </form>
         )}
@@ -204,21 +212,21 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
           {mode === 'login' && (
             <>
               <button onClick={() => { setMode('register'); setError(''); }} className="text-sm text-blue-500 font-medium hover:underline block w-full">
-                Don't have an account? Register
+                {t('auth.noAccountRegister')}
               </button>
               <button onClick={() => { setMode('reset'); setError(''); }} className="text-sm text-gray-400 hover:underline block w-full">
-                Forgot password?
+                {t('auth.forgotPassword')}
               </button>
             </>
           )}
           {mode === 'register' && (
             <button onClick={() => { setMode('login'); setError(''); }} className="text-sm text-blue-500 font-medium hover:underline block w-full">
-              Already have an account? Sign In
+              {t('auth.haveAccountSignIn')}
             </button>
           )}
           {mode === 'reset' && (
             <button onClick={() => { setMode('login'); setError(''); setResetSent(false); }} className="text-sm text-blue-500 font-medium hover:underline block w-full">
-              ← Back to Sign In
+              {t('auth.backToSignIn')}
             </button>
           )}
         </div>
@@ -226,7 +234,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
         {/* Skip */}
         {onSkip && (
           <button onClick={onSkip} className="w-full text-sm text-gray-400 hover:underline py-2">
-            Continue without an account
+            {t('auth.continueWithoutAccount')}
           </button>
         )}
       </div>

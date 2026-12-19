@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { I18nProvider, useTranslation } from './i18n';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TreeProvider, useTree } from './contexts/TreeContext';
@@ -21,6 +22,7 @@ function AppRoutes() {
   const { settings } = useSettings();
   const { allReminders, allPersons } = useTree();
   const { user, firebaseConfigured } = useAuth();
+  const { t } = useTranslation();
   const [authSkipped, setAuthSkipped] = useState(false);
 
   // Fire browser notifications for reminders that come due today.
@@ -30,7 +32,7 @@ function AppRoutes() {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     if (!settings.birthdayReminders && !settings.deathAnniversaryReminders) return;
 
-    const due = getUpcomingReminders(allReminders, allPersons, 0);
+    const due = getUpcomingReminders(allReminders, allPersons, 0, t);
     const todayKey = new Date().toISOString().slice(0, 10);
 
     for (const u of due) {
@@ -41,12 +43,12 @@ function AppRoutes() {
       if (localStorage.getItem(firedKey)) continue;
 
       fireNotification(
-        u.reminder.type === 'birthday' ? '🎂 Birthday reminder' : '🕯️ Anniversary reminder',
+        u.reminder.type === 'birthday' ? t('reminders.notifBirthdayTitle') : t('reminders.notifAnniversaryTitle'),
         u.label
       );
       localStorage.setItem(firedKey, '1');
     }
-  }, [allReminders, allPersons, settings.birthdayReminders, settings.deathAnniversaryReminders]);
+  }, [allReminders, allPersons, settings.birthdayReminders, settings.deathAnniversaryReminders, t]);
 
   // Auth gate — show login/register FIRST when Firebase is configured and no user.
   // This runs even before onboarding so new users sign in (or skip) before creating a tree.
@@ -95,23 +97,26 @@ function AppRoutes() {
 export default function App() {
   return (
     <HashRouter>
-      <SettingsProvider>
-        <AuthProvider>
-          <TreeProvider>
-            <AppRoutes />
-          </TreeProvider>
-        </AuthProvider>
-      </SettingsProvider>
+      <I18nProvider>
+        <SettingsProvider>
+          <AuthProvider>
+            <TreeProvider>
+              <AppRoutes />
+            </TreeProvider>
+          </AuthProvider>
+        </SettingsProvider>
+      </I18nProvider>
     </HashRouter>
   );
 }
 
 function LoadingScreen() {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-gray-900">
       <div className="text-center">
         <div className="text-5xl mb-3 animate-pulse">🌳</div>
-        <p className="text-gray-400 dark:text-gray-500 text-sm">Loading…</p>
+        <p className="text-gray-400 dark:text-gray-500 text-sm">{t('common.loading')}</p>
       </div>
     </div>
   );

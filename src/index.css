@@ -10,7 +10,7 @@
 }
 
 body {
-  font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-family: -apple-system, "Segoe UI", system-ui, "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Kannada", "Gautami", "Mangal", "Tunga", sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }

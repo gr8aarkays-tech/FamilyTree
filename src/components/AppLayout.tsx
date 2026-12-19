@@ -1,18 +1,21 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-
-const navItems = [
-  { to: '/',           label: 'Home',      icon: '🏠' },
-  { to: '/trees',      label: 'Trees',     icon: '🌳' },
-  { to: '/reminders',  label: 'Reminders', icon: '🔔' },
-  { to: '/settings',   label: 'Settings',  icon: '⚙️' },
-];
+import { useTranslation } from '../i18n';
+import { LanguageSelector } from './LanguageSelector';
 
 export function AppLayout() {
+  const { t } = useTranslation();
   const location = useLocation();
   // Hide bottom nav when inside a tree view (showing full-screen canvas)
   const insideTree = /^\/trees\/[^/]+(?:\/|$)/.test(location.pathname) && !location.pathname.endsWith('/edit');
+
+  const navItems = [
+    { to: '/',           label: t('nav.home'),      icon: '🏠' },
+    { to: '/trees',      label: t('nav.trees'),     icon: '🌳' },
+    { to: '/reminders',  label: t('nav.reminders'), icon: '🔔' },
+    { to: '/settings',   label: t('nav.settings'),  icon: '⚙️' },
+  ];
 
   return (
     <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden">
@@ -54,7 +57,7 @@ export function AppLayout() {
       {!insideTree && (
         <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-56 bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-700 flex-col py-6 px-3 z-20">
           <div className="px-3 mb-6">
-            <h1 className="text-lg font-bold text-gray-800 dark:text-white">🌳 Family Tree</h1>
+            <h1 className="text-lg font-bold text-gray-800 dark:text-white">🌳 {t('nav.appTitle')}</h1>
           </div>
           <nav className="space-y-1 flex-1">
             {navItems.map(item => (
@@ -75,6 +78,9 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+          <div className="px-3 mb-3">
+            <LanguageSelector variant="compact" className="w-full justify-between" />
+          </div>
           <AccountBox />
         </aside>
       )}
@@ -89,6 +95,7 @@ export function AppLayout() {
 
 function AccountBox() {
   const { user, signIn, signOut, configured } = useAuth();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -112,7 +119,7 @@ function AccountBox() {
           disabled={busy}
           className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
         >
-          <span>🔐</span> {busy ? 'Signing in…' : 'Sign in with Google'}
+          <span>🔐</span> {busy ? t('nav.signingIn') : t('nav.signInWithGoogle')}
         </button>
         {error && <p className="text-[11px] text-red-500 mt-1 px-1">{error}</p>}
       </div>
@@ -130,13 +137,14 @@ function AccountBox() {
       )}
       <div className="flex-1 min-w-0">
         <p className="text-xs font-medium text-gray-800 dark:text-gray-200 truncate">{user.name || user.email}</p>
-        <button onClick={signOut} className="text-[11px] text-gray-400 hover:text-red-500">Sign out</button>
+        <button onClick={signOut} className="text-[11px] text-gray-400 hover:text-red-500">{t('nav.signOut')}</button>
       </div>
     </div>
   );
 }
 
 function OnlineStatus() {
+  const { t } = useTranslation();
   const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
     const on = () => setOnline(true);
@@ -151,7 +159,7 @@ function OnlineStatus() {
   return (
     <div className="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-700 px-4 py-1.5 flex items-center gap-2" role="status" aria-live="polite">
       <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-      <span className="text-xs text-amber-700 dark:text-amber-300">Offline — Data stored on this device</span>
+      <span className="text-xs text-amber-700 dark:text-amber-300">{t('common.offlineNotice')}</span>
     </div>
   );
 }

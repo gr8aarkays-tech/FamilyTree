@@ -1,6 +1,7 @@
 import type { Person, Relationship, Reminder } from '../types';
 import { getImmediateRelatives, getRelationMeta } from '../services/relationshipEngine';
 import { useSettings } from '../contexts/SettingsContext';
+import { useTranslation } from '../i18n';
 
 interface PersonDetailsPanelProps {
   person: Person;
@@ -26,17 +27,18 @@ export function PersonDetailsPanel({
   onEdit, onDelete, onSetAnchor, onAddRelative, onCreateReminder, onClose, onViewOnTree,
 }: PersonDetailsPanelProps) {
   const { settings } = useSettings();
+  const { t, formatDate } = useTranslation();
 
   const gColor = person.gender === 'male' ? settings.maleColor
     : person.gender === 'female' ? settings.femaleColor
     : settings.otherColor;
 
   const name = `${person.firstName} ${person.lastName}`.trim();
-  const genderLabel = person.gender === 'male' ? '♂ Male' : person.gender === 'female' ? '♀ Female' : '⚥ Other';
+  const genderLabel = person.gender === 'male' ? t('person.maleSymbol') : person.gender === 'female' ? t('person.femaleSymbol') : t('person.otherSymbol');
 
-  function formatDate(iso?: string) {
+  function formatPersonDate(iso?: string) {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    return formatDate(iso, { year: 'numeric', month: 'long', day: 'numeric' });
   }
 
   function calcAge(dob?: string, dod?: string) {
@@ -59,8 +61,8 @@ export function PersonDetailsPanel({
     <div className="flex flex-col h-full bg-white dark:bg-gray-800 overflow-y-auto">
       {/* Header */}
       <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between sticky top-0 bg-white dark:bg-gray-800 z-10">
-        <h2 className="font-semibold text-gray-800 dark:text-white text-base">Person Details</h2>
-        <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl" aria-label="Close">✕</button>
+        <h2 className="font-semibold text-gray-800 dark:text-white text-base">{t('person.detailsTitle')}</h2>
+        <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl" aria-label={t('common.close')}>✕</button>
       </div>
 
       {/* Profile */}
@@ -74,8 +76,8 @@ export function PersonDetailsPanel({
         )}
         <h3 className="mt-3 text-lg font-bold text-gray-800 dark:text-white">{name}</h3>
         <p className="text-sm font-medium mt-0.5" style={{ color: gColor }}>{genderLabel}</p>
-        {isAnchor && <span className="mt-1 text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-medium">⭐ Anchor (Me)</span>}
-        {person.isDeceased && <span className="mt-1 text-xs bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400 px-2 py-0.5 rounded-full">✝ Deceased</span>}
+        {isAnchor && <span className="mt-1 text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-medium">{t('person.anchorMe')}</span>}
+        {person.isDeceased && <span className="mt-1 text-xs bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400 px-2 py-0.5 rounded-full">{t('person.deceasedBadge')}</span>}
         {relMeta && (
           <span
             className="mt-2 text-xs px-3 py-1 rounded-full font-medium flex items-center gap-1.5 border"
@@ -86,30 +88,30 @@ export function PersonDetailsPanel({
             }}
           >
             <span>{relMeta.icon}</span>
-            <span>Your {relMeta.label}</span>
+            <span>{t('person.yourRelation', { relation: relMeta.label })}</span>
           </span>
         )}
       </div>
 
       {/* Details */}
       <div className="p-4 space-y-3 border-b border-gray-100 dark:border-gray-700">
-        <DetailRow label="Date of Birth" value={formatDate(person.dob)} />
-        {!person.isDeceased && age !== null && <DetailRow label="Age" value={`${age} years`} />}
+        <DetailRow label={t('person.dob')} value={formatPersonDate(person.dob)} />
+        {!person.isDeceased && age !== null && <DetailRow label={t('person.age')} value={`${age} ${t('person.years')}`} />}
         {person.isDeceased && (
           <>
-            <DetailRow label="Date of Death" value={formatDate(person.dod)} />
-            {calcAge(person.dob, person.dod) !== null && <DetailRow label="Lived" value={`${calcAge(person.dob, person.dod)} years`} />}
+            <DetailRow label={t('person.dod')} value={formatPersonDate(person.dod)} />
+            {calcAge(person.dob, person.dod) !== null && <DetailRow label={t('person.lived')} value={`${calcAge(person.dob, person.dod)} ${t('person.years')}`} />}
           </>
         )}
-        {person.phone && <DetailRow label="Phone" value={person.phone} />}
-        {person.email && <DetailRow label="Email" value={person.email} />}
-        {person.notes && <DetailRow label="Notes" value={person.notes} />}
+        {person.phone && <DetailRow label={t('person.phone')} value={person.phone} />}
+        {person.email && <DetailRow label={t('person.email')} value={person.email} />}
+        {person.notes && <DetailRow label={t('person.notes')} value={person.notes} />}
       </div>
 
       {/* Relationships */}
       {relatives.length > 0 && (
         <div className="p-4 border-b border-gray-100 dark:border-gray-700">
-          <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">Immediate Family</h4>
+          <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">{t('person.immediateFamily')}</h4>
           <div className="space-y-1">
             {relatives.map(({ person: rel, label }) => (
               <div key={rel.id} className="flex items-center justify-between py-1">
@@ -129,12 +131,12 @@ export function PersonDetailsPanel({
       {/* Reminders */}
       {personReminders.length > 0 && (
         <div className="p-4 border-b border-gray-100 dark:border-gray-700">
-          <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">Reminders</h4>
+          <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">{t('person.reminders')}</h4>
           {personReminders.map(r => (
             <div key={r.id} className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
               <span>{r.type === 'birthday' ? '🎂' : '🕯️'}</span>
-              <span>{r.type === 'birthday' ? 'Birthday' : 'Death anniversary'} reminder</span>
-              <span className="text-xs text-gray-400">({r.timing === 'same-day' ? 'On the day' : `${r.timing} before`})</span>
+              <span>{r.type === 'birthday' ? t('reminders.birthdayReminder') : t('reminders.deathAnniversaryReminder')}</span>
+              <span className="text-xs text-gray-400">({r.timing === 'same-day' ? t('reminders.onTheDay') : r.timing === '1-day' ? t('reminders.oneDayBefore') : r.timing === '3-days' ? t('reminders.threeDaysBefore') : t('reminders.sevenDaysBefore')})</span>
             </div>
           ))}
         </div>
@@ -144,17 +146,17 @@ export function PersonDetailsPanel({
       <div className="p-4 grid grid-cols-2 gap-2">
         {canEdit ? (
           <>
-            <ActionButton icon="✏️" label="Edit" onClick={onEdit} />
-            <ActionButton icon="➕" label="Add Relation" onClick={onAddRelative} />
-            {!isAnchor && <ActionButton icon="⚓" label="Set as Me" onClick={onSetAnchor} />}
-            <ActionButton icon="🎯" label="View on Tree" onClick={onViewOnTree} />
-            <ActionButton icon="🔔" label="Reminder" onClick={onCreateReminder} />
-            <ActionButton icon="🗑️" label="Delete" onClick={onDelete} variant="danger" />
+            <ActionButton icon="✏️" label={t('common.edit')} onClick={onEdit} />
+            <ActionButton icon="➕" label={t('treeView.addRelation')} onClick={onAddRelative} />
+            {!isAnchor && <ActionButton icon="⚓" label={t('person.setAsMe')} onClick={onSetAnchor} />}
+            <ActionButton icon="🎯" label={t('person.viewOnTree')} onClick={onViewOnTree} />
+            <ActionButton icon="🔔" label={t('person.reminder')} onClick={onCreateReminder} />
+            <ActionButton icon="🗑️" label={t('common.delete')} onClick={onDelete} variant="danger" />
           </>
         ) : (
           <>
-            <ActionButton icon="🎯" label="View on Tree" onClick={onViewOnTree} />
-            <p className="col-span-2 text-xs text-gray-400 dark:text-gray-500 text-center pt-1">Read-only access</p>
+            <ActionButton icon="🎯" label={t('person.viewOnTree')} onClick={onViewOnTree} />
+            <p className="col-span-2 text-xs text-gray-400 dark:text-gray-500 text-center pt-1">{t('person.readOnlyAccess')}</p>
           </>
         )}
       </div>

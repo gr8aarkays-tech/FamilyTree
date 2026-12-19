@@ -1,5 +1,6 @@
 import { useSettings } from '../contexts/SettingsContext';
 import type { Person, Relationship } from '../types';
+import { useTranslation } from '../i18n';
 import { getRelationMeta } from '../services/relationshipEngine';
 
 interface PersonCardProps {
@@ -26,6 +27,7 @@ export function PersonCard({
   onClick,
 }: PersonCardProps) {
   const { settings } = useSettings();
+  const { t, formatDate } = useTranslation();
 
   const relMeta = anchorPersonId
     ? getRelationMeta(anchorPersonId, person.id, persons, relationships)
@@ -44,10 +46,9 @@ export function PersonCard({
 
   const genderIcon = person.gender === 'male' ? '♂' : person.gender === 'female' ? '♀' : '⚥';
 
-  function formatDate(iso?: string) {
+  function formatDob(iso?: string) {
     if (!iso) return null;
-    const d = new Date(iso);
-    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return formatDate(iso, { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
   function calcAge(dob?: string, dod?: string) {
@@ -67,7 +68,7 @@ export function PersonCard({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={e => e.key === 'Enter' && onClick?.()}
-      aria-label={`${name}${label ? ', ' + label : ''}${isAnchor ? ', anchor person' : ''}`}
+      aria-label={`${name}${label ? ', ' + label : ''}${isAnchor ? ', ' + t('person.anchorMe') : ''}`}
       className={[
         'relative rounded-xl border-2 transition-all duration-150 cursor-pointer select-none',
         compact ? 'p-2 min-w-[90px] max-w-[120px]' : 'p-3 min-w-[120px] max-w-[160px]',
@@ -83,10 +84,10 @@ export function PersonCard({
       }}
     >
       {isAnchor && (
-        <span className="absolute -top-2 -right-2 text-xs bg-yellow-400 text-yellow-900 rounded-full px-1.5 py-0.5 font-bold z-10">Me</span>
+        <span className="absolute -top-2 -right-2 text-xs bg-yellow-400 text-yellow-900 rounded-full px-1.5 py-0.5 font-bold z-10">{t('person.meBadge')}</span>
       )}
       {person.isDeceased && (
-        <span className="absolute top-1 left-1 text-xs" title="Deceased" aria-label="Deceased">✝</span>
+        <span className="absolute top-1 left-1 text-xs" title={t('person.isDeceased')} aria-label={t('person.isDeceased')}>✝</span>
       )}
 
       {/* Avatar */}
@@ -118,14 +119,14 @@ export function PersonCard({
           {/* Gender icon + status */}
           <div className="flex items-center justify-center gap-1 text-xs text-gray-500 dark:text-gray-400">
             <span style={{ color: genderColor }}>{genderIcon}</span>
-            {age !== null && <span>{age}y</span>}
-            {livedYears !== null && <span>{livedYears}y</span>}
+            {age !== null && <span>{t('person.yearsOld', { age })}</span>}
+            {livedYears !== null && <span>{t('person.yearsOld', { age: livedYears })}</span>}
           </div>
 
           {/* DOB */}
           {person.dob && (
             <p className="text-xs text-center text-gray-400 dark:text-gray-500 mt-0.5">
-              {formatDate(person.dob)}
+              {formatDob(person.dob)}
             </p>
           )}
 

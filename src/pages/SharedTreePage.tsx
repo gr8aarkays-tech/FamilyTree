@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTree } from '../contexts/TreeContext';
+import { useTranslation } from '../i18n';
 import {
   isConfigured as isDriveConfigured,
   downloadSharedTree,
@@ -22,6 +23,7 @@ export default function SharedTreePage() {
   const navigate = useNavigate();
   const { user, signIn, configured: authConfigured } = useAuth();
   const { refreshTrees, loadTree } = useTree();
+  const { t } = useTranslation();
 
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
@@ -62,22 +64,22 @@ export default function SharedTreePage() {
     <div className="flex-1 flex items-center justify-center p-6">
       <div className="w-full max-w-sm text-center space-y-4">
         <div className="text-5xl">🔗</div>
-        <h1 className="text-lg font-bold text-gray-800 dark:text-white">Shared family tree</h1>
+        <h1 className="text-lg font-bold text-gray-800 dark:text-white">{t('sharedTree.title')}</h1>
 
         {!isDriveConfigured() || !authConfigured ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Google Drive is not configured for this build, so shared trees can’t be opened here.
+            {t('sharedTree.driveNotConfigured')}
           </p>
         ) : !user ? (
           <>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Sign in with the Google account this tree was shared with to continue.
+              {t('sharedTree.signInPrompt')}
             </p>
             <button
               onClick={() => signIn().catch(e => setError(e instanceof Error ? e.message : 'Sign-in failed'))}
               className="px-5 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600"
             >
-              Sign in with Google
+              {t('sharedTree.signInWithGoogle')}
             </button>
             {error && <p className="text-xs text-red-500">{error}</p>}
           </>
@@ -85,14 +87,14 @@ export default function SharedTreePage() {
           <>
             <p className="text-sm text-red-500">{error}</p>
             <button onClick={() => navigate('/')} className="text-sm text-blue-500 font-medium hover:underline">
-              Back to home
+              {t('sharedTree.backToHome')}
             </button>
           </>
         ) : (
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            {status === 'loading' ? 'Downloading shared tree…'
-              : status === 'importing' ? 'Importing…'
-              : 'Saving to this device…'}
+            {status === 'loading' ? t('sharedTree.downloading')
+              : status === 'importing' ? t('sharedTree.importing')
+              : t('sharedTree.saving')}
           </p>
         )}
       </div>

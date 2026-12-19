@@ -1,13 +1,15 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTree } from '../contexts/TreeContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useTranslation } from '../i18n';
 import { TreeVisualization } from '../components/TreeVisualization';
 import { PersonDetailsPanel } from '../components/PersonDetailsPanel';
 import { PersonForm } from '../components/PersonForm';
 import { AddRelativeWizard } from '../components/AddRelativeWizard';
 import { ShareDialog } from '../components/ShareDialog';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { roleFor, canEdit, canManageSharing } from '../services/permissions';
 import { buildShareBundle, buildShareUrl } from '../services/sharing';
 import {
@@ -17,17 +19,6 @@ import {
 import type { Person, RelationshipType, TreeRole, TreeViewMode } from '../types';
 
 type SidePanel = 'none' | 'details' | 'add-person' | 'edit-person' | 'add-relative' | 'create-reminder';
-
-const VIEW_MODE_OPTIONS: { value: TreeViewMode; label: string }[] = [
-  { value: 'classic', label: 'Classic' },
-  { value: 'horizontal', label: 'Horizontal' },
-  { value: 'radial', label: 'Radial' },
-  { value: 'ancestor', label: 'Ancestors' },
-  { value: 'descendant', label: 'Descendants' },
-  { value: 'compact', label: 'Compact' },
-  { value: 'timeline', label: 'Timeline' },
-  { value: 'relationship', label: 'Family focus' },
-];
 
 export default function TreeViewPage() {
   const { treeId } = useParams<{ treeId: string }>();
@@ -40,6 +31,7 @@ export default function TreeViewPage() {
   } = useTree();
   const { settings, updateSettings } = useSettings();
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [sidePanel, setSidePanel] = useState<SidePanel>('none');
@@ -47,6 +39,17 @@ export default function TreeViewPage() {
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+
+  const viewModeOptions: { value: TreeViewMode; label: string }[] = useMemo(() => [
+    { value: 'classic', label: t('treeView.modes.classic') },
+    { value: 'horizontal', label: t('treeView.modes.horizontal') },
+    { value: 'radial', label: t('treeView.modes.radial') },
+    { value: 'ancestor', label: t('treeView.modes.ancestor') },
+    { value: 'descendant', label: t('treeView.modes.descendant') },
+    { value: 'compact', label: t('treeView.modes.compact') },
+    { value: 'timeline', label: t('treeView.modes.timeline') },
+    { value: 'relationship', label: t('treeView.modes.relationship') },
+  ], [t]);
 
   useEffect(() => {
     if (treeId) loadTree(treeId);
@@ -165,7 +168,7 @@ export default function TreeViewPage() {
   if (!currentTree) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <div className="animate-pulse text-gray-400">Loading…</div>
+        <div className="animate-pulse text-gray-400">{t('common.loading')}</div>
       </div>
     );
   }
@@ -175,12 +178,12 @@ export default function TreeViewPage() {
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="text-center max-w-sm space-y-3">
           <div className="text-5xl">🔒</div>
-          <h1 className="text-lg font-bold text-gray-800 dark:text-white">No access to this tree</h1>
+          <h1 className="text-lg font-bold text-gray-800 dark:text-white">{t('treeView.noAccessTitle')}</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            Your Google account doesn’t have permission to view “{currentTree.name}”. Ask the owner to share it with you.
+            {t('treeView.noAccessMessage', { name: currentTree.name })}
           </p>
           <button onClick={() => navigate('/')} className="text-sm text-blue-500 font-medium hover:underline">
-            Back to home
+            {t('treeView.backToHome')}
           </button>
         </div>
       </div>
@@ -191,7 +194,7 @@ export default function TreeViewPage() {
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Top bar */}
       <div className="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-3 py-2 flex items-center gap-2 shrink-0">
-        <button onClick={() => navigate('/')} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 w-8 h-8 flex items-center justify-center text-xl" aria-label="Back">←</button>
+        <button onClick={() => navigate('/')} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 w-8 h-8 flex items-center justify-center text-xl" aria-label={t('common.back')}>←</button>
 
         <h1 className="font-semibold text-gray-800 dark:text-white text-sm flex-1 truncate">{currentTree.name}</h1>
 
@@ -199,20 +202,22 @@ export default function TreeViewPage() {
           value={settings.treeViewMode}
           onChange={e => updateSettings({ treeViewMode: e.target.value as TreeViewMode })}
           className="shrink-0 text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 max-w-[8.5rem]"
-          aria-label="Tree view mode"
-          title="Tree view mode"
+          aria-label={t('treeView.treeViewMode')}
+          title={t('treeView.treeViewMode')}
         >
-          {VIEW_MODE_OPTIONS.map(o => (
+          {viewModeOptions.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
 
-        <button onClick={() => setSearchOpen(!searchOpen)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Search">🔍</button>
+        <LanguageSelector variant="compact" />
+
+        <button onClick={() => setSearchOpen(!searchOpen)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label={t('treeView.search')} title={t('treeView.search')}>🔍</button>
         {mayShare && (
-          <button onClick={() => setShareOpen(true)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Share tree" title="Share tree">👥</button>
+          <button onClick={() => setShareOpen(true)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label={t('treeView.shareTree')} title={t('treeView.shareTree')}>👥</button>
         )}
         {mayEdit && (
-          <button onClick={() => navigate(`/trees/${treeId}/edit`)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Tree settings">⚙️</button>
+          <button onClick={() => navigate(`/trees/${treeId}/edit`)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label={t('treeView.treeSettings')} title={t('treeView.treeSettings')}>⚙️</button>
         )}
       </div>
 
@@ -221,7 +226,7 @@ export default function TreeViewPage() {
         <div className="bg-white dark:bg-gray-900 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
           <input
             className="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Search by name, email, phone…"
+            placeholder={t('treeView.searchPlaceholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             autoFocus
@@ -241,7 +246,7 @@ export default function TreeViewPage() {
             </div>
           )}
           {search && filteredPersons.length === 0 && (
-            <p className="text-xs text-gray-400 mt-2 px-1">No results for "{search}"</p>
+            <p className="text-xs text-gray-400 mt-2 px-1">{t('treeView.noResultsFor', { query: search })}</p>
           )}
         </div>
       )}
@@ -285,8 +290,8 @@ export default function TreeViewPage() {
             {sidePanel === 'add-person' && (
               <div className="flex flex-col h-full overflow-y-auto">
                 <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between sticky top-0 bg-white dark:bg-gray-800">
-                  <h2 className="font-semibold text-gray-800 dark:text-white">Add Person</h2>
-                  <button onClick={() => setSidePanel('none')} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label="Close">✕</button>
+                  <h2 className="font-semibold text-gray-800 dark:text-white">{t('treeView.addPerson')}</h2>
+                  <button onClick={() => setSidePanel('none')} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label={t('common.close')}>✕</button>
                 </div>
                 <div className="p-4 overflow-y-auto flex-1">
                   <PersonForm onSave={handleAddPerson} onCancel={() => setSidePanel('none')} />
@@ -297,8 +302,8 @@ export default function TreeViewPage() {
             {sidePanel === 'edit-person' && editingPerson && (
               <div className="flex flex-col h-full overflow-y-auto">
                 <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between sticky top-0 bg-white dark:bg-gray-800">
-                  <h2 className="font-semibold text-gray-800 dark:text-white">Edit Person</h2>
-                  <button onClick={() => setSidePanel('details')} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label="Close">✕</button>
+                  <h2 className="font-semibold text-gray-800 dark:text-white">{t('treeView.editPerson')}</h2>
+                  <button onClick={() => setSidePanel('details')} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label={t('common.close')}>✕</button>
                 </div>
                 <div className="p-4 overflow-y-auto flex-1">
                   <PersonForm initial={editingPerson} onSave={handleEditPerson} onCancel={() => setSidePanel('details')} />
@@ -309,8 +314,8 @@ export default function TreeViewPage() {
             {sidePanel === 'add-relative' && selectedPerson && (
               <div className="flex flex-col h-full overflow-y-auto">
                 <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between sticky top-0 bg-white dark:bg-gray-800">
-                  <h2 className="font-semibold text-gray-800 dark:text-white">Add Relation</h2>
-                  <button onClick={() => setSidePanel('details')} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label="Close">✕</button>
+                  <h2 className="font-semibold text-gray-800 dark:text-white">{t('treeView.addRelation')}</h2>
+                  <button onClick={() => setSidePanel('details')} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label={t('common.close')}>✕</button>
                 </div>
                 <div className="p-4 overflow-y-auto flex-1">
                   <AddRelativeWizard
@@ -345,7 +350,7 @@ export default function TreeViewPage() {
         <button
           onClick={() => setSidePanel('add-person')}
           className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-blue-500 text-white shadow-lg flex items-center justify-center text-2xl hover:bg-blue-600 transition-colors z-20 md:bottom-6"
-          aria-label="Add person"
+          aria-label={t('treeView.addPerson')}
         >
           +
         </button>
@@ -373,41 +378,42 @@ function CreateReminderPanel({ person, treeId: _treeId, onSave, onClose }: {
   onSave: (type: 'birthday' | 'death-anniversary', timing: 'same-day' | '1-day' | '3-days' | '7-days') => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [type, setType] = useState<'birthday' | 'death-anniversary'>('birthday');
   const [timing, setTiming] = useState<'same-day' | '1-day' | '3-days' | '7-days'>('same-day');
 
   return (
     <div className="flex flex-col h-full">
       <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between sticky top-0 bg-white dark:bg-gray-800">
-        <h2 className="font-semibold text-gray-800 dark:text-white">Create Reminder</h2>
-        <button onClick={onClose} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label="Close">✕</button>
+        <h2 className="font-semibold text-gray-800 dark:text-white">{t('reminders.createReminderTitle')}</h2>
+        <button onClick={onClose} className="w-8 h-8 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xl flex items-center justify-center" aria-label={t('common.close')}>✕</button>
       </div>
       <div className="p-4 space-y-4">
-        <p className="text-sm text-gray-600 dark:text-gray-300">For: <strong>{person.firstName} {person.lastName}</strong></p>
+        <p className="text-sm text-gray-600 dark:text-gray-300">{t('reminders.forPerson', { name: `${person.firstName} ${person.lastName}`.trim() })}</p>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Reminder type</label>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('reminders.reminderType')}</label>
           <div className="flex gap-2">
             <button onClick={() => setType('birthday')} className={`flex-1 py-3 rounded-xl text-sm font-medium border-2 transition-colors ${type === 'birthday' ? 'bg-blue-500 border-blue-500 text-white' : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}>
-              🎂 Birthday
+              🎂 {t('reminders.birthday')}
             </button>
             <button onClick={() => setType('death-anniversary')} className={`flex-1 py-3 rounded-xl text-sm font-medium border-2 transition-colors ${type === 'death-anniversary' ? 'bg-gray-600 border-gray-600 text-white' : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}>
-              🕯️ Anniversary
+              🕯️ {t('reminders.deathAnniversary')}
             </button>
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Remind me</label>
-          {(['same-day', '1-day', '3-days', '7-days'] as const).map(t => (
-            <button key={t} onClick={() => setTiming(t)} className={`w-full text-left px-4 py-3 rounded-xl mb-1 text-sm transition-colors ${timing === t ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}>
-              {t === 'same-day' ? 'On the day' : t === '1-day' ? '1 day before' : t === '3-days' ? '3 days before' : '7 days before'}
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('reminders.remindMe')}</label>
+          {(['same-day', '1-day', '3-days', '7-days'] as const).map(timingOpt => (
+            <button key={timingOpt} onClick={() => setTiming(timingOpt)} className={`w-full text-left px-4 py-3 rounded-xl mb-1 text-sm transition-colors ${timing === timingOpt ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}>
+              {timingOpt === 'same-day' ? t('reminders.onTheDay') : timingOpt === '1-day' ? t('reminders.oneDayBefore') : timingOpt === '3-days' ? t('reminders.threeDaysBefore') : t('reminders.sevenDaysBefore')}
             </button>
           ))}
         </div>
 
         <button onClick={() => onSave(type, timing)} className="w-full py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 transition-colors">
-          Save Reminder
+          {t('reminders.saveReminder')}
         </button>
       </div>
     </div>

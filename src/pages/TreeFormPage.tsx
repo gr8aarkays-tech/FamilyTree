@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTree } from '../contexts/TreeContext';
+import { useTranslation } from '../i18n';
 
 export default function TreeFormPage() {
   const { treeId } = useParams();
   const { trees, createTree, updateTree } = useTree();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const existing = treeId ? trees.find(t => t.id === treeId) : undefined;
@@ -15,7 +17,7 @@ export default function TreeFormPage() {
 
   function validate() {
     const e: { name?: string } = {};
-    if (!name.trim()) e.name = 'Tree name is required';
+    if (!name.trim()) e.name = t('treeForm.treeNameRequired');
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -37,9 +39,9 @@ export default function TreeFormPage() {
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-4 py-3 flex items-center gap-3">
-        <button onClick={() => navigate(-1)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl w-8 h-8 flex items-center justify-center" aria-label="Back">←</button>
+        <button onClick={() => navigate(-1)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl w-8 h-8 flex items-center justify-center" aria-label={t('common.back')}>←</button>
         <h1 className="text-base font-semibold text-gray-800 dark:text-white">
-          {existing ? 'Edit Family Tree' : 'Create Family Tree'}
+          {existing ? t('treeForm.editTitle') : t('treeForm.createTitle')}
         </h1>
       </div>
 
@@ -47,14 +49,14 @@ export default function TreeFormPage() {
         <form onSubmit={handleSubmit} className="space-y-5 mt-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5" htmlFor="treeName">
-              Tree Name *
+              {t('treeForm.treeName')} *
             </label>
             <input
               id="treeName"
               className={inputClass}
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder="e.g. My Family, Father's Side…"
+              placeholder={t('treeForm.treeNamePlaceholder')}
               autoFocus
             />
             {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
@@ -62,7 +64,7 @@ export default function TreeFormPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5" htmlFor="treeDesc">
-              Description <span className="text-gray-400 font-normal">(optional)</span>
+              {t('treeForm.description')} <span className="text-gray-400 font-normal">{t('treeForm.optional')}</span>
             </label>
             <textarea
               id="treeDesc"
@@ -70,7 +72,7 @@ export default function TreeFormPage() {
               rows={3}
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder="A brief description of this family tree…"
+              placeholder={t('treeForm.descriptionPlaceholder')}
             />
           </div>
 
@@ -80,13 +82,13 @@ export default function TreeFormPage() {
               onClick={() => navigate(-1)}
               className="flex-1 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 transition-colors"
             >
-              {existing ? 'Save Changes' : 'Create Tree'}
+              {existing ? t('treeForm.saveChanges') : t('treeForm.createTree')}
             </button>
           </div>
         </form>

@@ -1,22 +1,24 @@
 import { useNavigate } from 'react-router-dom';
 import { useTree } from '../contexts/TreeContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useTranslation } from '../i18n';
 import { roleFor, ROLE_LABELS } from '../services/permissions';
 
 export default function TreesListPage() {
   const { trees, allMembers } = useTree();
   const { user } = useAuth();
+  const { t, formatDate } = useTranslation();
   const navigate = useNavigate();
 
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
-        <h1 className="text-lg font-bold text-gray-800 dark:text-white">My Trees</h1>
+        <h1 className="text-lg font-bold text-gray-800 dark:text-white">{t('trees.title')}</h1>
         <button
           onClick={() => navigate('/trees/new')}
           className="flex items-center gap-1.5 bg-blue-500 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-blue-600 transition-colors"
         >
-          + New Tree
+          {t('nav.newTree')}
         </button>
       </div>
 
@@ -24,9 +26,9 @@ export default function TreesListPage() {
         {trees.length === 0 ? (
           <div className="text-center py-16">
             <div className="text-5xl mb-3">🌳</div>
-            <p className="text-gray-500 dark:text-gray-400">No family trees yet</p>
+            <p className="text-gray-500 dark:text-gray-400">{t('trees.noTreesYet')}</p>
             <button onClick={() => navigate('/trees/new')} className="mt-4 px-6 py-3 bg-blue-500 text-white rounded-xl font-medium hover:bg-blue-600 transition-colors">
-              Create Your First Tree
+              {t('trees.createFirstTree')}
             </button>
           </div>
         ) : (
@@ -35,6 +37,7 @@ export default function TreesListPage() {
             const memberCount = allMembers.filter(m => m.familyTreeId === tree.id).length;
             const shared = memberCount > 1;
             const showRole = Boolean(user) && myRole !== null && myRole !== 'owner';
+            const roleLabel = myRole ? t(`share.${myRole}`) || ROLE_LABELS[myRole] : '';
             return (
               <button
                 key={tree.id}
@@ -47,14 +50,14 @@ export default function TreesListPage() {
                       <h3 className="font-semibold text-gray-800 dark:text-white truncate">{tree.name}</h3>
                       {showRole && myRole && (
                         <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300">
-                          {ROLE_LABELS[myRole]}
+                          {roleLabel}
                         </span>
                       )}
                     </div>
                     {tree.description && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-1">{tree.description}</p>}
                     <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                      Updated {new Date(tree.updatedAt).toLocaleDateString()}
-                      {shared && <span> · Shared with {memberCount} people</span>}
+                      {t('trees.updatedOn', { date: formatDate(tree.updatedAt) })}
+                      {shared && <span> · {t('trees.sharedWith', { count: memberCount })}</span>}
                     </p>
                   </div>
                   <span className="text-gray-300 dark:text-gray-600 text-xl shrink-0">›</span>

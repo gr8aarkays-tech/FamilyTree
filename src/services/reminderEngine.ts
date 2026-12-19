@@ -2,6 +2,7 @@
  * Reminder engine: checks upcoming birthdays / death anniversaries.
  */
 import type { Person, Reminder, ReminderTiming } from '../types';
+import { t as defaultTranslator } from '../i18n';
 
 export interface UpcomingReminder {
   reminder: Reminder;
@@ -12,6 +13,8 @@ export interface UpcomingReminder {
   year: number;    // the year of the occurrence
 }
 
+type TranslatorFn = (key: string, params?: Record<string, string | number>) => string;
+
 function timingDays(timing: ReminderTiming): number {
   switch (timing) {
     case 'same-day': return 0;
@@ -21,7 +24,7 @@ function timingDays(timing: ReminderTiming): number {
   }
 }
 
-function ordinal(n: number): string {
+export function ordinal(n: number): string {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
@@ -31,7 +34,8 @@ function ordinal(n: number): string {
 export function getUpcomingReminders(
   reminders: Reminder[],
   persons: Person[],
-  windowDays = 30
+  windowDays = 30,
+  translate: TranslatorFn = defaultTranslator
 ): UpcomingReminder[] {
   const personMap = new Map(persons.map(p => [p.id, p]));
   const today = new Date();
@@ -62,15 +66,26 @@ export function getUpcomingReminders(
       const daysUntilNotify = Math.round((notifyDate.getTime() - today.getTime()) / 86400000);
       if (daysUntilNotify >= 0 && daysUntilNotify <= windowDays) {
         const yearsElapsed = year - eventBase.getFullYear();
+        const ord = ordinal(yearsElapsed);
         let label = '';
         if (reminder.type === 'birthday') {
           label = daysUntilNotify === 0
-            ? `Today is ${person.firstName}'s ${ordinal(yearsElapsed)} birthday`
-            : `${person.firstName}'s ${ordinal(yearsElapsed)} birthday in ${daysUntilNotify} day${daysUntilNotify === 1 ? '' : 's'}`;
+            ? translate('reminders.todayBirthdayLabel', { name: person.firstName, ordinal: ord })
+            : translate('reminders.futureBirthdayLabel', {
+                name: person.firstName,
+                ordinal: ord,
+                days: daysUntilNotify,
+                s: daysUntilNotify === 1 ? '' : 's',
+              });
         } else {
           label = daysUntilNotify === 0
-            ? `Today is the ${ordinal(yearsElapsed)} death anniversary of ${person.firstName}`
-            : `${ordinal(yearsElapsed)} death anniversary of ${person.firstName} in ${daysUntilNotify} day${daysUntilNotify === 1 ? '' : 's'}`;
+            ? translate('reminders.todayAnniversaryLabel', { name: person.firstName, ordinal: ord })
+            : translate('reminders.futureAnniversaryLabel', {
+                name: person.firstName,
+                ordinal: ord,
+                days: daysUntilNotify,
+                s: daysUntilNotify === 1 ? '' : 's',
+              });
         }
         results.push({ reminder, person, eventDate: occurrence, daysUntil: daysUntilNotify, label, year });
         break; // only add once
@@ -92,7 +107,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
 }
 
 export function fireNotification(title: string, body: string, icon = `${import.meta.env.BASE_URL}icons/icon-192.svg`): void {
-  if (Notification.permission === 'granted') {
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
     new Notification(title, { body, icon });
   }
 }

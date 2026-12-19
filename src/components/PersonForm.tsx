@@ -1,5 +1,6 @@
 import { useState, useRef, type FormEvent, type ChangeEvent } from 'react';
 import type { Person, Gender } from '../types';
+import { useTranslation } from '../i18n';
 
 interface PersonFormProps {
   initial?: Partial<Person>;
@@ -8,6 +9,7 @@ interface PersonFormProps {
 }
 
 export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
+  const { t } = useTranslation();
   const [firstName, setFirstName] = useState(initial?.firstName ?? '');
   const [lastName, setLastName] = useState(initial?.lastName ?? '');
   const [gender, setGender] = useState<Gender>(initial?.gender ?? 'other');
@@ -23,12 +25,12 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!firstName.trim()) e.firstName = 'First name is required';
-    if (!lastName.trim()) e.lastName = 'Last name is required';
-    if (dob && new Date(dob) > new Date()) e.dob = 'Date of birth cannot be in the future';
-    if (dod && dob && new Date(dod) < new Date(dob)) e.dod = 'Date of death cannot be before date of birth';
-    if (phone && !/^[+\d\s\-().]{7,15}$/.test(phone)) e.phone = 'Invalid phone number';
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'Invalid email address';
+    if (!firstName.trim()) e.firstName = t('person.firstNameRequired');
+    if (!lastName.trim()) e.lastName = t('person.lastNameRequired');
+    if (dob && new Date(dob) > new Date()) e.dob = t('person.dobFutureError');
+    if (dod && dob && new Date(dod) < new Date(dob)) e.dod = t('person.dodBeforeDobError');
+    if (phone && !/^[+\d\s\-().]{7,15}$/.test(phone)) e.phone = t('person.invalidPhone');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = t('person.invalidEmail');
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -100,12 +102,12 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
       {/* Name row */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelClass} htmlFor="firstName">First Name *</label>
+          <label className={labelClass} htmlFor="firstName">{t('person.firstName')} *</label>
           <input id="firstName" className={inputClass} value={firstName} onChange={e => setFirstName(e.target.value)} autoFocus />
           {errors.firstName && <p className={errorClass}>{errors.firstName}</p>}
         </div>
         <div>
-          <label className={labelClass} htmlFor="lastName">Last Name *</label>
+          <label className={labelClass} htmlFor="lastName">{t('person.lastName')} *</label>
           <input id="lastName" className={inputClass} value={lastName} onChange={e => setLastName(e.target.value)} />
           {errors.lastName && <p className={errorClass}>{errors.lastName}</p>}
         </div>
@@ -113,7 +115,7 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
 
       {/* Gender */}
       <div>
-        <label className={labelClass}>Gender</label>
+        <label className={labelClass}>{t('person.gender')}</label>
         <div className="flex gap-2">
           {(['male', 'female', 'other'] as Gender[]).map(g => (
             <button
@@ -129,7 +131,7 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
                   : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 bg-transparent',
               ].join(' ')}
             >
-              {g === 'male' ? '♂ Male' : g === 'female' ? '♀ Female' : '⚥ Other'}
+              {g === 'male' ? t('person.maleSymbol') : g === 'female' ? t('person.femaleSymbol') : t('person.otherSymbol')}
             </button>
           ))}
         </div>
@@ -137,7 +139,7 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
 
       {/* DOB */}
       <div>
-        <label className={labelClass} htmlFor="dob">Date of Birth</label>
+        <label className={labelClass} htmlFor="dob">{t('person.dob')}</label>
         <input id="dob" type="date" className={inputClass} value={dob} onChange={e => setDob(e.target.value)} max={new Date().toISOString().split('T')[0]} />
         {errors.dob && <p className={errorClass}>{errors.dob}</p>}
       </div>
@@ -153,17 +155,17 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
           ].join(' ')}
           role="switch"
           aria-checked={isDeceased}
-          aria-label="Deceased"
+          aria-label={t('person.isDeceased')}
         >
           <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${isDeceased ? 'translate-x-5' : ''}`} />
         </button>
-        <span className="text-sm text-gray-700 dark:text-gray-300">Deceased</span>
+        <span className="text-sm text-gray-700 dark:text-gray-300">{t('person.isDeceased')}</span>
       </div>
 
       {/* DOD */}
       {isDeceased && (
         <div>
-          <label className={labelClass} htmlFor="dod">Date of Death</label>
+          <label className={labelClass} htmlFor="dod">{t('person.dod')}</label>
           <input id="dod" type="date" className={inputClass} value={dod} onChange={e => setDod(e.target.value)} min={dob || undefined} max={new Date().toISOString().split('T')[0]} />
           {errors.dod && <p className={errorClass}>{errors.dod}</p>}
         </div>
@@ -171,42 +173,42 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
 
       {/* Contact */}
       <div>
-        <label className={labelClass} htmlFor="phone">Phone</label>
-        <input id="phone" type="tel" className={inputClass} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+1 234 567 8900" />
+        <label className={labelClass} htmlFor="phone">{t('person.phone')}</label>
+        <input id="phone" type="tel" className={inputClass} value={phone} onChange={e => setPhone(e.target.value)} placeholder={t('person.phonePlaceholder')} />
         {errors.phone && <p className={errorClass}>{errors.phone}</p>}
       </div>
       <div>
-        <label className={labelClass} htmlFor="email">Email</label>
-        <input id="email" type="email" className={inputClass} value={email} onChange={e => setEmail(e.target.value)} placeholder="person@example.com" />
+        <label className={labelClass} htmlFor="email">{t('person.email')}</label>
+        <input id="email" type="email" className={inputClass} value={email} onChange={e => setEmail(e.target.value)} placeholder={t('person.emailPlaceholder')} />
         {errors.email && <p className={errorClass}>{errors.email}</p>}
       </div>
 
       {/* Photo */}
       <div>
-        <label className={labelClass}>Photo</label>
+        <label className={labelClass}>{t('person.photo')}</label>
         <div className="flex items-center gap-3">
           {photo && <img src={photo} alt="Preview" className="w-14 h-14 rounded-full object-cover border-2 border-gray-200" />}
           <button type="button" onClick={() => fileRef.current?.click()} className="px-4 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-            {photo ? 'Change Photo' : 'Add Photo'}
+            {photo ? t('person.changePhoto') : t('person.addPhoto')}
           </button>
-          {photo && <button type="button" onClick={() => setPhoto('')} className="text-xs text-red-500 hover:underline">Remove</button>}
+          {photo && <button type="button" onClick={() => setPhoto('')} className="text-xs text-red-500 hover:underline">{t('person.remove')}</button>}
         </div>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
       </div>
 
       {/* Notes */}
       <div>
-        <label className={labelClass} htmlFor="notes">Notes</label>
-        <textarea id="notes" className={inputClass} rows={3} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Any additional notes…" />
+        <label className={labelClass} htmlFor="notes">{t('person.notes')}</label>
+        <textarea id="notes" className={inputClass} rows={3} value={notes} onChange={e => setNotes(e.target.value)} placeholder={t('person.notesPlaceholder')} />
       </div>
 
       {/* Actions */}
       <div className="flex gap-3 pt-2">
         <button type="button" onClick={onCancel} className="flex-1 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-          Cancel
+          {t('common.cancel')}
         </button>
         <button type="submit" className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 transition-colors">
-          {initial?.id ? 'Save Changes' : 'Add Person'}
+          {initial?.id ? t('person.saveChanges') : t('person.addPerson')}
         </button>
       </div>
     </form>
