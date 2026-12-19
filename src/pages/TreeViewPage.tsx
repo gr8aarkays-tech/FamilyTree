@@ -145,6 +145,7 @@ export default function TreeViewPage() {
             relationships={relationships}
             anchorPersonId={currentTree.anchorPersonId}
             selectedPersonId={selectedPersonId ?? undefined}
+            exportName={currentTree.name}
             onPersonClick={handlePersonClick}
           />
         </div>

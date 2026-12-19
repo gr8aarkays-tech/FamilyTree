@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, useCallback, type WheelEvent, type MouseEvent, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo, type WheelEvent, type MouseEvent, type TouchEvent } from 'react';
 import type { Person, Relationship } from '../types';
 import { buildAdjacency, getRelationMeta } from '../services/relationshipEngine';
 import { useSettings } from '../contexts/SettingsContext';
+import { svgElementToPng, downloadDataUrl, pngDataUrlToPdf } from '../services/treeExport';
 
 /* ─── constants ─────────────────────────────────────────────── */
 const NODE_W = 148;
@@ -46,6 +47,7 @@ interface TreeVisualizationProps {
   relationships: Relationship[];
   anchorPersonId?: string;
   selectedPersonId?: string;
+  exportName?: string;
   onPersonClick: (personId: string) => void;
 }
 
@@ -487,15 +489,37 @@ export function TreeVisualization({
   relationships,
   anchorPersonId,
   selectedPersonId,
+  exportName,
   onPersonClick,
 }: TreeVisualizationProps) {
   const { settings } = useSettings();
   const svgRef = useRef<SVGSVGElement>(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
   const [isPanning, setIsPanning] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const panStart = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
 
   const { nodes, couples } = buildProperLayout(anchorPersonId, persons, relationships);
+
+  /* Bounding box of all laid-out content (in untransformed coordinates) */
+  const contentBox = useMemo(() => {
+    if (nodes.length === 0) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const n of nodes) {
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + NODE_W);
+      maxY = Math.max(maxY, n.y + NODE_H);
+    }
+    for (const c of couples) {
+      minX = Math.min(minX, c.x);
+      minY = Math.min(minY, c.y);
+      maxX = Math.max(maxX, c.x + c.width);
+      maxY = Math.max(maxY, c.y + c.height);
+    }
+    return { minX, minY, maxX, maxY };
+  }, [nodes, couples]);
 
   // Re-center when anchor changes
   useEffect(() => {
@@ -563,6 +587,34 @@ export function TreeVisualization({
   const fitToScreen = () => setTransform({ x: 0, y: 0, scale: 1 });
   const zoomIn = () => setTransform(prev => ({ ...prev, scale: Math.min(3, prev.scale * 1.2) }));
   const zoomOut = () => setTransform(prev => ({ ...prev, scale: Math.max(0.2, prev.scale / 1.2) }));
+
+  /* ── Export the whole tree to PNG or PDF ── */
+  const handleExport = useCallback(async (kind: 'png' | 'pdf') => {
+    if (!svgRef.current || !contentBox) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      const PAD = 40;
+      const MAX_DIM = 8000;
+      const contentW = (contentBox.maxX - contentBox.minX) + PAD * 2;
+      const contentH = (contentBox.maxY - contentBox.minY) + PAD * 2;
+      // Keep the raster dimensions within safe canvas limits
+      const scale = Math.min(2, MAX_DIM / Math.max(contentW, contentH));
+      const tf = `translate(${-contentBox.minX + PAD}, ${-contentBox.minY + PAD})`;
+      const png = await svgElementToPng(svgRef.current, contentW, contentH, tf, scale);
+      const base = (exportName || 'family-tree').trim().replace(/[^\w.-]+/g, '_') || 'family-tree';
+      if (kind === 'png') {
+        downloadDataUrl(png, `${base}.png`);
+      } else {
+        await pngDataUrlToPdf(png, contentW * scale, contentH * scale, `${base}.pdf`);
+      }
+    } catch (e) {
+      console.error('Tree export failed', e);
+      setExportError('Export failed. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  }, [contentBox, exportName]);
 
   if (persons.length === 0) {
     return (
@@ -643,7 +695,27 @@ export function TreeVisualization({
           className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-sm font-bold"
           aria-label="Fit to screen"
         >⊡</button>
+        <button
+          onClick={() => handleExport('png')}
+          disabled={exporting || !contentBox}
+          className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-base disabled:opacity-50"
+          aria-label="Export as PNG"
+          title="Export as image (PNG)"
+        >🖼️</button>
+        <button
+          onClick={() => handleExport('pdf')}
+          disabled={exporting || !contentBox}
+          className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-base disabled:opacity-50"
+          aria-label="Export as PDF"
+          title="Export as PDF"
+        >{exporting ? '…' : '📄'}</button>
       </div>
+
+      {exportError && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-700 text-xs text-red-600 dark:text-red-300 shadow">
+          {exportError}
+        </div>
+      )}
 
       {/* ── Gender legend ── */}
       <div className="absolute bottom-4 left-4 z-10 flex gap-2 p-2 rounded-xl bg-white/90 dark:bg-gray-800/90 backdrop-blur border border-gray-200 dark:border-gray-700 shadow-sm">
@@ -676,7 +748,7 @@ export function TreeVisualization({
           </filter>
         </defs>
 
-        <g transform={`translate(${transform.x + SVG_OFFSET_X}, ${transform.y + SVG_OFFSET_Y}) scale(${transform.scale})`}>
+        <g data-tree-root="true" transform={`translate(${transform.x + SVG_OFFSET_X}, ${transform.y + SVG_OFFSET_Y}) scale(${transform.scale})`}>
 
           {/* ── Couple highlight boxes (drawn first, behind everything) ── */}
           {couples.map((c, i) => (
