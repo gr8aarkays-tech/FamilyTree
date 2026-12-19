@@ -1,13 +1,25 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTree } from '../contexts/TreeContext';
+import { useSettings } from '../contexts/SettingsContext';
 import { TreeVisualization } from '../components/TreeVisualization';
 import { PersonDetailsPanel } from '../components/PersonDetailsPanel';
 import { PersonForm } from '../components/PersonForm';
 import { AddRelativeWizard } from '../components/AddRelativeWizard';
-import type { Person, RelationshipType } from '../types';
+import type { Person, RelationshipType, TreeViewMode } from '../types';
 
 type SidePanel = 'none' | 'details' | 'add-person' | 'edit-person' | 'add-relative' | 'create-reminder';
+
+const VIEW_MODE_OPTIONS: { value: TreeViewMode; label: string }[] = [
+  { value: 'classic', label: 'Classic' },
+  { value: 'horizontal', label: 'Horizontal' },
+  { value: 'radial', label: 'Radial' },
+  { value: 'ancestor', label: 'Ancestors' },
+  { value: 'descendant', label: 'Descendants' },
+  { value: 'compact', label: 'Compact' },
+  { value: 'timeline', label: 'Timeline' },
+  { value: 'relationship', label: 'Family focus' },
+];
 
 export default function TreeViewPage() {
   const { treeId } = useParams<{ treeId: string }>();
@@ -17,6 +29,7 @@ export default function TreeViewPage() {
     loadTree, addPerson, updatePerson, removePerson,
     addRelationship, addReminder, setAnchor,
   } = useTree();
+  const { settings, updateSettings } = useSettings();
 
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [sidePanel, setSidePanel] = useState<SidePanel>('none');
@@ -101,6 +114,18 @@ export default function TreeViewPage() {
         <button onClick={() => navigate('/')} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 w-8 h-8 flex items-center justify-center text-xl" aria-label="Back">←</button>
 
         <h1 className="font-semibold text-gray-800 dark:text-white text-sm flex-1 truncate">{currentTree.name}</h1>
+
+        <select
+          value={settings.treeViewMode}
+          onChange={e => updateSettings({ treeViewMode: e.target.value as TreeViewMode })}
+          className="shrink-0 text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 max-w-[8.5rem]"
+          aria-label="Tree view mode"
+          title="Tree view mode"
+        >
+          {VIEW_MODE_OPTIONS.map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
 
         <button onClick={() => setSearchOpen(!searchOpen)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Search">🔍</button>
         <button onClick={() => navigate(`/trees/${treeId}/edit`)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Tree settings">⚙️</button>

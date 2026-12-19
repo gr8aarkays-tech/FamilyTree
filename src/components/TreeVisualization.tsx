@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState, useCallback, useMemo, type WheelEvent, type MouseEvent, type TouchEvent } from 'react';
 import type { Person, Relationship } from '../types';
-import { buildAdjacency, getRelationMeta } from '../services/relationshipEngine';
+import { getRelationMeta } from '../services/relationshipEngine';
+import { computeTreeLayout, NODE_W, NODE_H } from '../services/treeLayout';
+import type { LayoutNode } from '../services/treeLayout';
 import { useSettings } from '../contexts/SettingsContext';
 import { svgElementToPng, downloadDataUrl, pngDataUrlToPdf } from '../services/treeExport';
-
-/* ─── constants ─────────────────────────────────────────────── */
-const NODE_W = 148;
-const NODE_H = 100;
-const H_GAP = 40;          // horizontal gap between sibling groups / nodes
-const SPOUSE_GAP = 12;     // gap between husband & wife cards
-const V_GAP = 90;          // vertical gap between generations
 
 /* ─── Gender icon helpers ────────────────────────────────────── */
 /** SVG symbol for the gender icon embedded inside the avatar circle */
@@ -51,267 +46,43 @@ interface TreeVisualizationProps {
   onPersonClick: (personId: string) => void;
 }
 
-interface LayoutNode {
-  person: Person;
-  x: number;      // top-left of card
-  y: number;
-  level: number;
-}
-
-interface CoupleBox {
-  personAId: string;   // typically male (husband)
-  personBId: string;   // typically female (wife)
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-interface LayoutResult {
-  nodes: LayoutNode[];
-  couples: CoupleBox[];
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
- *  buildProperLayout
- *
- *  Produces a top-down generation-based layout:
- *    • Ancestors go UP  (negative y)
- *    • "Me" couple at y=0
- *    • Children go DOWN (positive y)
- *
- *  Within each generation, couple pairs are kept side-by-side (husband left,
- *  wife right) and sibling groups are laid out centred under their parents.
- *  Connections use orthogonal routing so lines never cross diagonally.
- * ─────────────────────────────────────────────────────────────────────────────*/
-function buildProperLayout(
-  anchorId: string | undefined,
-  persons: Person[],
-  relationships: Relationship[]
-): LayoutResult {
-  if (persons.length === 0) return { nodes: [], couples: [] };
-
-  const adj = buildAdjacency(relationships);
-  const personMap = new Map(persons.map(p => [p.id, p]));
-
-  /* 1. Assign generation levels via BFS from anchor
-   *    parents → level - 1
-   *    children → level + 1
-   *    spouses  → same level
-   */
-  const levelMap = new Map<string, number>();
-  const rootId = anchorId ?? persons[0].id;
-  levelMap.set(rootId, 0);
-
-  const bfsQueue: string[] = [rootId];
-  const visited = new Set<string>();
-
-  while (bfsQueue.length > 0) {
-    const id = bfsQueue.shift()!;
-    if (visited.has(id)) continue;
-    visited.add(id);
-    const curLevel = levelMap.get(id) ?? 0;
-    const a = adj.get(id);
-    if (!a) continue;
-
-    for (const parentId of a.parents) {
-      if (!levelMap.has(parentId)) levelMap.set(parentId, curLevel - 1);
-      bfsQueue.push(parentId);
-    }
-    for (const childId of a.children) {
-      if (!levelMap.has(childId)) levelMap.set(childId, curLevel + 1);
-      bfsQueue.push(childId);
-    }
-    for (const spouseId of a.spouses) {
-      if (!levelMap.has(spouseId)) levelMap.set(spouseId, curLevel);
-      bfsQueue.push(spouseId);
-    }
-  }
-
-  // Any person not reached via BFS gets level 0
-  for (const p of persons) {
-    if (!levelMap.has(p.id)) levelMap.set(p.id, 0);
-  }
-
-  /* 2. Group persons by level */
-  const byLevel = new Map<number, string[]>();
-  for (const [id, lvl] of levelMap) {
-    if (!byLevel.has(lvl)) byLevel.set(lvl, []);
-    byLevel.get(lvl)!.push(id);
-  }
-
-  /* 3. Within each level, group couple pairs together.
-   *
-   *  Ordering rules (in priority order):
-   *   a) At the anchor's own level: anchor is always LEFT (first in couple),
-   *      spouse is always RIGHT — regardless of gender.
-   *   b) At parent levels: the anchor's own parents appear LEFT-of-centre,
-   *      spouse's parents appear RIGHT-of-centre, so the lines go straight
-   *      down without crossing when the anchor changes.
-   *   c) Fallback for other couples: male (husband) LEFT, female (wife) RIGHT.
-   */
-  type LevelItem =
-    | { type: 'single'; id: string }
-    | { type: 'couple'; leftId: string; rightId: string };
-
-  // Identify anchor's spouse (if any, at same level)
-  const anchorAdj = adj.get(rootId);
-  const anchorSpouseId = anchorAdj?.spouses[0]; // first spouse
-
-  // Identify anchor's own parents and spouse's parents
-  const anchorParentIds = new Set(anchorAdj?.parents ?? []);
-  const spouseParentIds = new Set(
-    anchorSpouseId ? (adj.get(anchorSpouseId)?.parents ?? []) : []
-  );
-
-  const levelItems = new Map<number, LevelItem[]>();
-
-  for (const [lvl, ids] of byLevel) {
-    const placed = new Set<string>();
-    const items: LevelItem[] = [];
-
-    // Sort ids so that anchor-side people come before spouse-side people
-    // This ensures the iteration below picks up couples in the right left-right order
-    const sortedIds = [...ids].sort((a, b) => {
-      const aIsAnchorSide = a === rootId || anchorParentIds.has(a);
-      const bIsAnchorSide = b === rootId || anchorParentIds.has(b);
-      if (aIsAnchorSide && !bIsAnchorSide) return -1;
-      if (!aIsAnchorSide && bIsAnchorSide) return 1;
-      return 0;
-    });
-
-    for (const id of sortedIds) {
-      if (placed.has(id)) continue;
-      const a = adj.get(id);
-      const spouseInLevel = a?.spouses.find(
-        sid => ids.includes(sid) && !placed.has(sid)
-      );
-
-      if (spouseInLevel) {
-        placed.add(id);
-        placed.add(spouseInLevel);
-
-        // Determine left / right
-        let leftId = id;
-        let rightId = spouseInLevel;
-
-        if (lvl === 0) {
-          // Anchor level: anchor always left
-          if (id !== rootId) { leftId = spouseInLevel; rightId = id; }
-        } else if (lvl < 0) {
-          // Parent/grandparent level:
-          // anchor's parent → left side; spouse's parent → right side
-          const idIsAnchorParent = anchorParentIds.has(id) || anchorParentIds.has(spouseInLevel)
-            ? anchorParentIds.has(id)
-            : true; // default keep
-          if (!idIsAnchorParent && spouseParentIds.has(id)) {
-            leftId = spouseInLevel; rightId = id;
-          }
-        } else {
-          // Children level: male left, female right
-          const pA = personMap.get(id);
-          const pB = personMap.get(spouseInLevel);
-          if (pB?.gender === 'male' && pA?.gender !== 'male') {
-            leftId = spouseInLevel; rightId = id;
-          }
-        }
-
-        items.push({ type: 'couple', leftId, rightId });
-      } else {
-        placed.add(id);
-        items.push({ type: 'single', id });
-      }
-    }
-
-    levelItems.set(lvl, items);
-  }
-
-  /* 4. Calculate X positions for each level (centred around 0) */
-  const xMap = new Map<string, number>(); // personId → card left-x
-
-  const itemWidth = (item: LevelItem) =>
-    item.type === 'single' ? NODE_W : NODE_W * 2 + SPOUSE_GAP;
-
-  for (const [, items] of levelItems) {
-    let totalW = 0;
-    items.forEach((item, i) => {
-      totalW += itemWidth(item);
-      if (i < items.length - 1) totalW += H_GAP;
-    });
-
-    let curX = -totalW / 2;
-    for (const item of items) {
-      if (item.type === 'single') {
-        xMap.set(item.id, curX);
-        curX += NODE_W + H_GAP;
-      } else {
-        xMap.set(item.leftId, curX);
-        xMap.set(item.rightId, curX + NODE_W + SPOUSE_GAP);
-        curX += NODE_W * 2 + SPOUSE_GAP + H_GAP;
-      }
-    }
-  }
-
-  /* 5. Sort levels and map each level index → Y coordinate
-   *    The sorted index gives the visual row; anchor (level 0) appears in
-   *    the correct row depending on whether there are ancestors above.
-   */
-  const sortedLevels = [...byLevel.keys()].sort((a, b) => a - b);
-  const levelToRowIndex = new Map(sortedLevels.map((lvl, i) => [lvl, i]));
-
-  /* 6. Build LayoutNode array */
-  const nodes: LayoutNode[] = [];
-  const couples: CoupleBox[] = [];
-  const processedCouples = new Set<string>();
-
-  for (const [lvl, items] of levelItems) {
-    const rowIdx = levelToRowIndex.get(lvl)!;
-    const y = rowIdx * (NODE_H + V_GAP);
-
-    for (const item of items) {
-      if (item.type === 'single') {
-        const p = personMap.get(item.id);
-        if (p) nodes.push({ person: p, x: xMap.get(item.id)!, y, level: lvl });
-      } else {
-        const pL = personMap.get(item.leftId);
-        const pR = personMap.get(item.rightId);
-        const lx = xMap.get(item.leftId)!;
-        const rx = xMap.get(item.rightId)!;
-
-        if (pL) nodes.push({ person: pL, x: lx, y, level: lvl });
-        if (pR) nodes.push({ person: pR, x: rx, y, level: lvl });
-
-        const coupleKey = [item.leftId, item.rightId].sort().join('|');
-        if (!processedCouples.has(coupleKey)) {
-          processedCouples.add(coupleKey);
-          const coupleX = Math.min(lx, rx) - 8;
-          const coupleW = Math.abs(rx - lx) + NODE_W + 16;
-          couples.push({
-            personAId: item.leftId,
-            personBId: item.rightId,
-            x: coupleX,
-            y: y - 8,
-            width: coupleW,
-            height: NODE_H + 16,
-          });
-        }
-      }
-    }
-  }
-
-  return { nodes, couples };
-}
-
 /* ─── Edge routing ──────────────────────────────────────────── */
-/** Orthogonal elbow connector from parent (bottom-centre) to child (top-centre).
- *  Returns SVG path string.
- */
-function elbowPath(
-  x1: number, y1: number,
-  x2: number, y2: number
-): string {
+/** Orthogonal connector from parent card to child card. Routes vertically when
+ *  the two cards are mostly stacked, horizontally when they are side-by-side —
+ *  so it works for the vertical, horizontal, radial and timeline layouts. */
+function parentChildPath(a: LayoutNode, b: LayoutNode): string {
+  const ax = a.x + NODE_W / 2;
+  const ay = a.y + NODE_H / 2;
+  const bx = b.x + NODE_W / 2;
+  const by = b.y + NODE_H / 2;
+
+  if (Math.abs(bx - ax) >= Math.abs(by - ay)) {
+    const dir = bx >= ax ? 1 : -1;
+    const x1 = ax + dir * (NODE_W / 2);
+    const x2 = bx - dir * (NODE_W / 2);
+    const midX = (x1 + x2) / 2;
+    return `M ${x1} ${ay} L ${midX} ${ay} L ${midX} ${by} L ${x2} ${by}`;
+  }
+  const dir = by >= ay ? 1 : -1;
+  const y1 = ay + dir * (NODE_H / 2);
+  const y2 = by - dir * (NODE_H / 2);
   const midY = (y1 + y2) / 2;
-  return `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`;
+  return `M ${ax} ${y1} L ${ax} ${midY} L ${bx} ${midY} L ${bx} ${y2}`;
+}
+
+/** Straight connector between the facing edges of two spouse cards. */
+function spousePath(a: LayoutNode, b: LayoutNode): string {
+  const ax = a.x + NODE_W / 2;
+  const ay = a.y + NODE_H / 2;
+  const bx = b.x + NODE_W / 2;
+  const by = b.y + NODE_H / 2;
+
+  if (Math.abs(bx - ax) >= Math.abs(by - ay)) {
+    const dir = bx >= ax ? 1 : -1;
+    return `M ${ax + dir * (NODE_W / 2)} ${ay} L ${bx - dir * (NODE_W / 2)} ${by}`;
+  }
+  const dir = by >= ay ? 1 : -1;
+  return `M ${ax} ${ay + dir * (NODE_H / 2)} L ${bx} ${by - dir * (NODE_H / 2)}`;
 }
 
 /* ─── PersonCard (SVG group) ─────────────────────────────────── */
@@ -500,7 +271,10 @@ export function TreeVisualization({
   const [exportError, setExportError] = useState<string | null>(null);
   const panStart = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
 
-  const { nodes, couples } = buildProperLayout(anchorPersonId, persons, relationships);
+  const { nodes, couples } = useMemo(
+    () => computeTreeLayout(settings.treeViewMode, anchorPersonId, persons, relationships),
+    [settings.treeViewMode, anchorPersonId, persons, relationships]
+  );
 
   /* Bounding box of all laid-out content (in untransformed coordinates) */
   const contentBox = useMemo(() => {
@@ -521,10 +295,10 @@ export function TreeVisualization({
     return { minX, minY, maxX, maxY };
   }, [nodes, couples]);
 
-  // Re-center when anchor changes
+  // Re-center when anchor or view mode changes
   useEffect(() => {
     setTransform({ x: 0, y: 0, scale: 1 });
-  }, [anchorPersonId]);
+  }, [anchorPersonId, settings.treeViewMode]);
 
   /* ── Zoom & pan handlers ── */
   const handleWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
@@ -628,7 +402,7 @@ export function TreeVisualization({
     );
   }
 
-  /* ── Build orthogonal edges ── */
+  /* ── Build edges (routing adapts to card positions) ── */
   const nodeMap = new Map(nodes.map(n => [n.person.id, n]));
 
   interface EdgeDef {
@@ -648,26 +422,10 @@ export function TreeVisualization({
     if (drawnEdges.has(edgeKey)) continue;
     drawnEdges.add(edgeKey);
 
-    if (rel.type === 'parent-child') {
-      // personA is parent → bottom-centre of A to top-centre of B
-      const x1 = a.x + NODE_W / 2;
-      const y1 = a.y + NODE_H;          // bottom of parent card
-      const x2 = b.x + NODE_W / 2;
-      const y2 = b.y;                    // top of child card
-      edges.push({ path: elbowPath(x1, y1, x2, y2), type: 'parent-child' });
-    } else {
-      // spouse ↔ use a horizontal line between the two card right/left midpoints
-      // identify which is left and which is right
-      const left = a.x < b.x ? a : b;
-      const right = a.x < b.x ? b : a;
-      const y = left.y + NODE_H / 2;
-      const x1 = left.x + NODE_W;
-      const x2 = right.x;
-      edges.push({
-        path: `M ${x1} ${y} L ${x2} ${y}`,
-        type: 'spouse',
-      });
-    }
+    edges.push({
+      path: rel.type === 'spouse' ? spousePath(a, b) : parentChildPath(a, b),
+      type: rel.type,
+    });
   }
 
   /* ── Determine viewport offset so the anchor is near centre ── */
