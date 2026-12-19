@@ -4,11 +4,94 @@ import type { BaseTheme, VisualTheme, ReminderTiming } from '../types';
 import { exportBackup, importBackup } from '../services/db';
 import type { BackupData } from '../services/db';
 import { requestNotificationPermission } from '../services/reminderEngine';
+import {
+  isConfigured as isDriveConfigured,
+  isConnected as isDriveConnected,
+  connect as connectDrive,
+  disconnect as disconnectDrive,
+  getBackupInfo,
+  uploadBackup,
+  downloadBackup,
+} from '../services/googleDrive';
+import type { DriveFile } from '../services/googleDrive';
 
 export default function SettingsPage() {
   const { settings, updateSettings } = useSettings();
   const [importError, setImportError] = useState('');
   const [exportSuccess, setExportSuccess] = useState(false);
+  const [driveConfigured] = useState(() => isDriveConfigured());
+  const [driveConnected, setDriveConnected] = useState(() => isDriveConnected());
+  const [driveBusy, setDriveBusy] = useState<'' | 'connect' | 'backup' | 'restore'>('');
+  const [driveMessage, setDriveMessage] = useState('');
+  const [driveError, setDriveError] = useState('');
+  const [backupInfo, setBackupInfo] = useState<DriveFile | null>(null);
+
+  async function handleDriveConnect() {
+    setDriveBusy('connect');
+    setDriveError('');
+    setDriveMessage('');
+    try {
+      await connectDrive();
+      setDriveConnected(true);
+      setBackupInfo(await getBackupInfo());
+      setDriveMessage('Connected to Google Drive');
+    } catch (e) {
+      setDriveError(e instanceof Error ? e.message : 'Failed to connect');
+    } finally {
+      setDriveBusy('');
+    }
+  }
+
+  function handleDriveDisconnect() {
+    disconnectDrive();
+    setDriveConnected(false);
+    setBackupInfo(null);
+    setDriveMessage('');
+    setDriveError('');
+  }
+
+  async function handleDriveBackup() {
+    setDriveBusy('backup');
+    setDriveError('');
+    setDriveMessage('');
+    try {
+      if (!isDriveConnected()) await connectDrive();
+      const data = await exportBackup();
+      const file = await uploadBackup(JSON.stringify(data));
+      await updateSettings({
+        googleDriveSyncEnabled: true,
+        lastSyncedAt: file.modifiedTime ?? new Date().toISOString(),
+      });
+      setDriveConnected(true);
+      setBackupInfo(file);
+      setDriveMessage('Backed up to Google Drive');
+    } catch (e) {
+      setDriveError(e instanceof Error ? e.message : 'Backup failed');
+    } finally {
+      setDriveBusy('');
+    }
+  }
+
+  async function handleDriveRestore() {
+    setDriveBusy('restore');
+    setDriveError('');
+    setDriveMessage('');
+    try {
+      if (!isDriveConnected()) await connectDrive();
+      const json = await downloadBackup();
+      if (!json) {
+        setDriveError('No backup found on Google Drive');
+        return;
+      }
+      const data: BackupData = JSON.parse(json);
+      await importBackup(data);
+      window.location.reload();
+    } catch (e) {
+      setDriveError(e instanceof Error ? e.message : 'Restore failed');
+    } finally {
+      setDriveBusy('');
+    }
+  }
 
   async function handleExport() {
     const data = await exportBackup();
@@ -163,6 +246,87 @@ export default function SettingsPage() {
           {importError && <div className="px-4 py-2 text-xs text-red-500">{importError}</div>}
         </SettingsSection>
 
+        {/* Google Drive */}
+        <SettingsSection title="Google Drive Backup">
+          {!driveConfigured ? (
+            <div className="px-4 py-3">
+              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                Google Drive sync is not configured for this build. Set the
+                <code className="mx-1 px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-xs">VITE_GOOGLE_CLIENT_ID</code>
+                environment variable to a Google OAuth client id to enable cloud backups.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className={rowClass}>
+                <div>
+                  <p className={labelClass}>Google account</p>
+                  <p className={subLabelClass}>
+                    {driveConnected
+                      ? backupInfo?.modifiedTime
+                        ? `Last backup ${formatDateTime(backupInfo.modifiedTime)}`
+                        : 'Connected'
+                      : 'Not connected'}
+                  </p>
+                </div>
+                {driveConnected ? (
+                  <button onClick={handleDriveDisconnect} className="text-sm text-red-500 font-medium hover:underline">
+                    Disconnect
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleDriveConnect}
+                    disabled={driveBusy !== ''}
+                    className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
+                  >
+                    {driveBusy === 'connect' ? 'Connecting…' : 'Connect'}
+                  </button>
+                )}
+              </div>
+
+              <div className={rowClass}>
+                <div>
+                  <p className={labelClass}>Back up now</p>
+                  <p className={subLabelClass}>Save all family data to your Drive app folder</p>
+                </div>
+                <button
+                  onClick={handleDriveBackup}
+                  disabled={driveBusy !== ''}
+                  className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
+                >
+                  {driveBusy === 'backup' ? 'Backing up…' : 'Back up'}
+                </button>
+              </div>
+
+              <div className={rowClass}>
+                <div>
+                  <p className={labelClass}>Restore from Drive</p>
+                  <p className={subLabelClass}>Replace local data with the Drive backup</p>
+                </div>
+                <button
+                  onClick={handleDriveRestore}
+                  disabled={driveBusy !== ''}
+                  className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
+                >
+                  {driveBusy === 'restore' ? 'Restoring…' : 'Restore'}
+                </button>
+              </div>
+
+              {settings.lastSyncedAt && (
+                <div className={rowClass}>
+                  <p className={labelClass}>Last synced</p>
+                  <span className="text-sm text-gray-400">{formatDateTime(settings.lastSyncedAt)}</span>
+                </div>
+              )}
+
+              {driveMessage && (
+                <div className="px-4 py-2 text-xs text-green-600 dark:text-green-400">{driveMessage}</div>
+              )}
+              {driveError && <div className="px-4 py-2 text-xs text-red-500">{driveError}</div>}
+            </>
+          )}
+        </SettingsSection>
+
         {/* Privacy */}
         <SettingsSection title="Privacy">
           <div className="px-4 py-3">
@@ -186,6 +350,11 @@ export default function SettingsPage() {
       </div>
     </div>
   );
+}
+
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {

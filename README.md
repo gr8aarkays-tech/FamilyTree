@@ -10,7 +10,7 @@ Installable directly from Google Chrome as a **PWA / WebAPK** — no Google Play
 | Category | Details |
 |---|---|
 | **Core** | Create multiple independent family trees, add/edit/delete people and relationships |
-| **Visualization** | Zoomable/pannable SVG tree canvas, classic top-down layout |
+| **Visualization** | Zoomable/pannable SVG tree canvas with 8 layouts (classic, horizontal, radial, ancestor, descendant, compact, timeline, family focus) |
 | **Relationship Engine** | Normalized parent-child/spouse graph; derives Father, Mother, Uncle, Cousin, etc. automatically |
 | **Anchor/Me mode** | Set any person as your reference point; view all relationships relative to them |
 | **Person cards** | Gender-color-coded cards with photo, DOB, deceased indicator, initials avatar |
@@ -20,6 +20,8 @@ Installable directly from Google Chrome as a **PWA / WebAPK** — no Google Play
 | **Offline first** | IndexedDB local storage — works completely offline after first load |
 | **PWA install** | Chrome "Add to Home Screen" / WebAPK install banner |
 | **Import/Export** | Full JSON backup/restore for cross-device transfer |
+| **Export image** | Download the tree as PNG or PDF |
+| **Google Drive** | Optional cloud backup/restore to your private Drive app folder |
 | **Settings** | Appearance, notifications, data management, privacy info |
 | **Onboarding** | First-time guided wizard with optional import |
 
@@ -42,9 +44,13 @@ Installable directly from Google Chrome as a **PWA / WebAPK** — no Google Play
 src/
   types/index.ts              — All data models & interfaces
   services/
-    db.ts                     — IndexedDB CRUD layer
+    db.ts                     — IndexedDB CRUD layer (incl. export/import backup)
     relationshipEngine.ts     — Relationship graph & label derivation
     reminderEngine.ts         — Upcoming birthday/anniversary calculations
+    treeLayout.ts             — Tree layout engine (8 view modes)
+    treeExport.ts             — PNG / PDF export helpers
+    googleDrive.ts            — Google Drive auth & appDataFolder backup/restore
+    __tests__/                — Vitest unit tests
   contexts/
     SettingsContext.tsx        — App settings (theme, colors, notifications)
     TreeContext.tsx            — Active tree state & CRUD helpers
@@ -98,6 +104,22 @@ Output goes to `dist/`.
 ```bash
 npm run preview
 ```
+
+### Run the tests
+
+```bash
+npm test
+```
+
+### Google Drive backup (optional)
+
+Cloud backup is disabled unless a Google OAuth client id is provided at build time:
+
+1. Create an **OAuth 2.0 "Web application"** client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials).
+2. Add the app origins (e.g. `http://localhost:5173` and `https://<user>.github.io`) to the client's **Authorised JavaScript origins**.
+3. Copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<your client id>`.
+
+When configured, **Settings → Google Drive Backup** lets you connect, back up, and restore. Backups are written to the app's private `appDataFolder` and only uploaded after you explicitly confirm.
 
 ---
 
@@ -182,9 +204,10 @@ The IndexedDB schema lives in [`src/services/db.ts`](src/services/db.ts). Increm
 
 ## Roadmap (Phase 2+)
 
-- [ ] PDF export (jsPDF + html2canvas)
-- [ ] Multiple tree view layouts (radial, horizontal, timeline)
-- [ ] Google Drive sync
+- [x] PDF export (jsPDF + html2canvas)
+- [x] Multiple tree view layouts (radial, horizontal, timeline)
+- [x] Google Drive sync
 - [ ] Collaborative sharing with role-based permissions
 - [ ] Authentication (Google Sign-In / email)
-- [ ] Automated tests (Vitest + Playwright)
+- [x] Automated unit tests (Vitest)
+- [ ] End-to-end tests (Playwright)
