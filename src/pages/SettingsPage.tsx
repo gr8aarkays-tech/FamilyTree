@@ -3,7 +3,6 @@ import { useSettings } from '../contexts/SettingsContext';
 import { useAuth } from '../contexts/AuthContext';
 import type { BaseTheme, VisualTheme, ReminderTiming } from '../types';
 import { exportBackup, importBackup } from '../services/db';
-import type { BackupData } from '../services/db';
 import { requestNotificationPermission } from '../services/reminderEngine';
 import {
   isConfigured as isDriveConfigured,
@@ -87,8 +86,8 @@ export default function SettingsPage() {
         setDriveError('No backup found on Google Drive');
         return;
       }
-      const data: BackupData = JSON.parse(json);
-      await importBackup(data);
+      const rawData = JSON.parse(json);
+      await importBackup(rawData);
       window.location.reload();
     } catch (e) {
       setDriveError(e instanceof Error ? e.message : 'Restore failed');
@@ -116,11 +115,11 @@ export default function SettingsPage() {
     const reader = new FileReader();
     reader.onload = async ev => {
       try {
-        const data: BackupData = JSON.parse(ev.target?.result as string);
-        await importBackup(data);
+        const rawJson = JSON.parse(ev.target?.result as string);
+        await importBackup(rawJson);
         window.location.reload();
-      } catch {
-        setImportError('Invalid backup file. Please try again.');
+      } catch (err) {
+        setImportError((err as Error).message || 'Invalid backup file. Please try again.');
       }
     };
     reader.readAsText(file);

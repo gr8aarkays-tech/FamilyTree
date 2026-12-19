@@ -37,11 +37,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    let unsub: () => void;
     if (firebaseCfg) {
-      return subscribeToFirebaseAuth(setUser);
+      unsub = subscribeToFirebaseAuth(setUser);
+    } else {
+      unsub = legacyAuth.subscribeToAuth(setUser);
     }
-    return legacyAuth.subscribeToAuth(setUser);
-  }, [firebaseCfg]);
+
+    // Inactivity timeout: auto-signout after 30 minutes of idle time
+    let timeoutId: number | undefined;
+    const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
+
+    const resetInactivityTimer = () => {
+      if (timeoutId) window.clearTimeout(timeoutId);
+      if (user) {
+        timeoutId = window.setTimeout(() => {
+          if (firebaseCfg) {
+            signOutFirebase();
+          } else {
+            legacyAuth.signOut();
+          }
+        }, INACTIVITY_LIMIT_MS);
+      }
+    };
+
+    const activityEvents = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+    activityEvents.forEach(evt => window.addEventListener(evt, resetInactivityTimer, { passive: true }));
+    resetInactivityTimer();
+
+    return () => {
+      unsub();
+      if (timeoutId) window.clearTimeout(timeoutId);
+      activityEvents.forEach(evt => window.removeEventListener(evt, resetInactivityTimer));
+    };
+  }, [firebaseCfg, user]);
 
   // ── sign-in helpers ──────────────────────────────────────────────────────
 

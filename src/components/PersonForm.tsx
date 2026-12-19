@@ -52,9 +52,42 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
 
   function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !file.type.startsWith('image/')) return;
+
     const reader = new FileReader();
-    reader.onload = ev => setPhoto(ev.target?.result as string);
+    reader.onload = ev => {
+      const src = ev.target?.result as string;
+      if (!src) return;
+
+      const img = new Image();
+      img.onload = () => {
+        const MAX_DIM = 400;
+        let w = img.width;
+        let h = img.height;
+
+        if (w > h && w > MAX_DIM) {
+          h = Math.round((h * MAX_DIM) / w);
+          w = MAX_DIM;
+        } else if (h > MAX_DIM) {
+          w = Math.round((w * MAX_DIM) / h);
+          h = MAX_DIM;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setPhoto(src.length < 250000 ? src : '');
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        setPhoto(compressed);
+      };
+      img.src = src;
+    };
     reader.readAsDataURL(file);
   }
 
