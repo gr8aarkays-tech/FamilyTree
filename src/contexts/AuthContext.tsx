@@ -1,32 +1,91 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import type { AuthUser } from '../types';
-import * as auth from '../services/auth';
+import * as legacyAuth from '../services/auth';
+import {
+  isFirebaseConfigured,
+  subscribeToFirebaseAuth,
+  getCurrentFirebaseUser,
+  signInWithGoogle as fbSignInWithGoogle,
+  signInWithEmail,
+  registerWithEmail,
+  resetPassword,
+  signOutFirebase,
+} from '../services/firebaseAuth';
 
 interface AuthContextValue {
   user: AuthUser | null;
-  signIn: () => Promise<void>;
-  signOut: () => void;
+  /** True when any auth backend (GIS or Firebase) is configured */
   configured: boolean;
+  /** True when Firebase Auth is available */
+  firebaseConfigured: boolean;
+  signIn: () => Promise<void>;                // legacy GIS Google sign-in
+  signInWithGoogle: () => Promise<void>;      // Firebase Google sign-in
+  signInEmail: (email: string, password: string) => Promise<void>;
+  registerEmail: (email: string, password: string, name: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  signOut: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => auth.getCurrentUser());
+  const firebaseCfg = isFirebaseConfigured();
 
-  // Keep in sync with the module-level session (also updated on sign-out, etc.)
-  useEffect(() => auth.subscribeToAuth(setUser), []);
+  // Prefer Firebase user when configured, fall back to legacy GIS session
+  const [user, setUser] = useState<AuthUser | null>(() =>
+    firebaseCfg ? getCurrentFirebaseUser() : legacyAuth.getCurrentUser()
+  );
 
+  useEffect(() => {
+    if (firebaseCfg) {
+      return subscribeToFirebaseAuth(setUser);
+    }
+    return legacyAuth.subscribeToAuth(setUser);
+  }, [firebaseCfg]);
+
+  // ── sign-in helpers ──────────────────────────────────────────────────────
+
+  /** Legacy GIS popup (used when VITE_GOOGLE_CLIENT_ID is set but not Firebase) */
   const signIn = useCallback(async () => {
-    await auth.signIn();
+    await legacyAuth.signIn();
+  }, []);
+
+  const signInWithGoogle = useCallback(async () => {
+    await fbSignInWithGoogle();
+  }, []);
+
+  const signInEmail = useCallback(async (email: string, password: string) => {
+    await signInWithEmail(email, password);
+  }, []);
+
+  const registerEmail = useCallback(async (email: string, password: string, name: string) => {
+    await registerWithEmail(email, password, name);
+  }, []);
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    await resetPassword(email);
   }, []);
 
   const signOut = useCallback(() => {
-    auth.signOut();
-  }, []);
+    if (firebaseCfg) {
+      signOutFirebase();
+    } else {
+      legacyAuth.signOut();
+    }
+  }, [firebaseCfg]);
 
   return (
-    <AuthContext.Provider value={{ user, signIn, signOut, configured: auth.isAuthConfigured() }}>
+    <AuthContext.Provider value={{
+      user,
+      configured: legacyAuth.isAuthConfigured() || firebaseCfg,
+      firebaseConfigured: firebaseCfg,
+      signIn,
+      signInWithGoogle,
+      signInEmail,
+      registerEmail,
+      sendPasswordReset,
+      signOut,
+    }}>
       {children}
     </AuthContext.Provider>
   );

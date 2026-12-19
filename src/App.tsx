@@ -1,7 +1,7 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TreeProvider, useTree } from './contexts/TreeContext';
 import { AppLayout } from './components/AppLayout';
 import { InstallBanner } from './components/InstallBanner';
@@ -15,10 +15,13 @@ const RemindersPage  = lazy(() => import('./pages/RemindersPage'));
 const SettingsPage   = lazy(() => import('./pages/SettingsPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const SharedTreePage = lazy(() => import('./pages/SharedTreePage'));
+const AuthPage       = lazy(() => import('./pages/AuthPage'));
 
 function AppRoutes() {
   const { settings } = useSettings();
   const { allReminders, allPersons } = useTree();
+  const { user, firebaseConfigured } = useAuth();
+  const [authSkipped, setAuthSkipped] = useState(false);
 
   // Fire browser notifications for reminders that come due today.
   // Runs in the foreground on load/whenever reminder data changes; a reminder
@@ -45,10 +48,23 @@ function AppRoutes() {
     }
   }, [allReminders, allPersons, settings.birthdayReminders, settings.deathAnniversaryReminders]);
 
+  // First-time onboarding (no account required)
   if (!settings.onboardingComplete) {
     return (
       <Suspense fallback={<LoadingScreen />}>
         <OnboardingPage />
+      </Suspense>
+    );
+  }
+
+  // Auth gate: show login/register when Firebase is configured and no user
+  if (firebaseConfigured && !user && !authSkipped) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <AuthPage
+          onSuccess={() => { /* AuthContext updates user automatically */ }}
+          onSkip={() => setAuthSkipped(true)}
+        />
       </Suspense>
     );
   }
