@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react';
 import { useSettings } from '../contexts/SettingsContext';
+import { useAuth } from '../contexts/AuthContext';
 import type { BaseTheme, VisualTheme, ReminderTiming } from '../types';
 import { exportBackup, importBackup } from '../services/db';
 import type { BackupData } from '../services/db';
@@ -17,6 +18,9 @@ import type { DriveFile } from '../services/googleDrive';
 
 export default function SettingsPage() {
   const { settings, updateSettings } = useSettings();
+  const { user, signIn, signOut, configured: authConfigured } = useAuth();
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [importError, setImportError] = useState('');
   const [exportSuccess, setExportSuccess] = useState(false);
   const [driveConfigured] = useState(() => isDriveConfigured());
@@ -127,6 +131,18 @@ export default function SettingsPage() {
     if (!ok) alert('Notifications were denied. Please enable them in browser settings.');
   }
 
+  async function handleAuthSignIn() {
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      await signIn();
+    } catch (e) {
+      setAuthError(e instanceof Error ? e.message : 'Sign-in failed');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
   const rowClass = 'flex items-center justify-between px-4 py-3 border-b border-gray-50 dark:border-gray-700 last:border-0';
   const labelClass = 'text-sm text-gray-700 dark:text-gray-300';
   const subLabelClass = 'text-xs text-gray-400 dark:text-gray-500 mt-0.5';
@@ -138,6 +154,51 @@ export default function SettingsPage() {
       </div>
 
       <div className="p-4 space-y-5 max-w-xl mx-auto pb-24">
+
+        {/* Account */}
+        <SettingsSection title="Account">
+          {!authConfigured ? (
+            <div className="px-4 py-3">
+              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                Google sign-in is not configured for this build. Set the
+                <code className="mx-1 px-1 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-xs">VITE_GOOGLE_CLIENT_ID</code>
+                environment variable to enable accounts and tree sharing.
+              </p>
+            </div>
+          ) : user ? (
+            <div className={rowClass}>
+              <div className="flex items-center gap-3 min-w-0">
+                {user.picture ? (
+                  <img src={user.picture} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
+                ) : (
+                  <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-sm font-bold text-blue-600 dark:text-blue-300 shrink-0">
+                    {user.email[0]?.toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm text-gray-800 dark:text-gray-200 truncate">{user.name || user.email}</p>
+                  {user.name && <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{user.email}</p>}
+                </div>
+              </div>
+              <button onClick={signOut} className="text-sm text-red-500 font-medium hover:underline shrink-0">Sign out</button>
+            </div>
+          ) : (
+            <div className={rowClass}>
+              <div>
+                <p className={labelClass}>Sign in with Google</p>
+                <p className={subLabelClass}>Needed to share trees and sync to Drive</p>
+              </div>
+              <button
+                onClick={handleAuthSignIn}
+                disabled={authBusy}
+                className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50 shrink-0"
+              >
+                {authBusy ? 'Signing in…' : 'Sign in'}
+              </button>
+            </div>
+          )}
+          {authError && <div className="px-4 py-2 text-xs text-red-500">{authError}</div>}
+        </SettingsSection>
 
         {/* Appearance */}
         <SettingsSection title="Appearance">

@@ -22,7 +22,9 @@ Installable directly from Google Chrome as a **PWA / WebAPK** — no Google Play
 | **Import/Export** | Full JSON backup/restore for cross-device transfer |
 | **Export image** | Download the tree as PNG or PDF |
 | **Google Drive** | Optional cloud backup/restore to your private Drive app folder |
-| **Settings** | Appearance, notifications, data management, privacy info |
+| **Sign-in** | Optional Google Sign-In; the app stays fully usable offline without an account |
+| **Collaboration** | Share a tree with other Google accounts by email as **Owner / Editor / Viewer** |
+| **Settings** | Appearance, notifications, account, data management, privacy info |
 | **Onboarding** | First-time guided wizard with optional import |
 
 ---
@@ -49,10 +51,15 @@ src/
     reminderEngine.ts         — Upcoming birthday/anniversary calculations
     treeLayout.ts             — Tree layout engine (8 view modes)
     treeExport.ts             — PNG / PDF export helpers
-    googleDrive.ts            — Google Drive auth & appDataFolder backup/restore
+    gis.ts                    — Shared Google Identity Services script loader
+    auth.ts                   — Google Sign-In (profile + session)
+    permissions.ts            — Role resolution & capability checks
+    sharing.ts                — Share bundle format & share-link URL
+    googleDrive.ts            — Google Drive auth, backup/restore & sharing
     __tests__/                — Vitest unit tests
   contexts/
     SettingsContext.tsx        — App settings (theme, colors, notifications)
+    AuthContext.tsx            — Signed-in Google account
     TreeContext.tsx            — Active tree state & CRUD helpers
   components/
     AppLayout.tsx              — Bottom nav (mobile) + left sidebar (desktop)
@@ -61,6 +68,7 @@ src/
     PersonDetailsPanel.tsx     — Right panel with details & actions
     PersonForm.tsx             — Add/Edit person form
     AddRelativeWizard.tsx      — Step-by-step relative wizard
+    ShareDialog.tsx            — Invite collaborators & manage roles
     InstallBanner.tsx          — PWA install prompt
   pages/
     OnboardingPage.tsx         — First-run wizard
@@ -68,6 +76,7 @@ src/
     TreesListPage.tsx          — All trees list
     TreeFormPage.tsx           — Create/Edit tree
     TreeViewPage.tsx           — Full tree view with panels
+    SharedTreePage.tsx         — Import a tree from a share link
     RemindersPage.tsx          — Reminders management
     SettingsPage.tsx           — All settings
 ```
@@ -111,15 +120,20 @@ npm run preview
 npm test
 ```
 
-### Google Drive backup (optional)
+### Google Sign-In, Drive backup & sharing (optional)
 
-Cloud backup is disabled unless a Google OAuth client id is provided at build time:
+Cloud features are disabled unless a Google OAuth client id is provided at build time:
 
 1. Create an **OAuth 2.0 "Web application"** client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials).
-2. Add the app origins (e.g. `http://localhost:5173` and `https://<user>.github.io`) to the client's **Authorised JavaScript origins**.
-3. Copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<your client id>`.
+2. Enable the **Google Drive API** for the project.
+3. Add the app origins (e.g. `http://localhost:5173` and `https://<user>.github.io`) to the client's **Authorised JavaScript origins**.
+4. Copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<your client id>`.
 
-When configured, **Settings → Google Drive Backup** lets you connect, back up, and restore. Backups are written to the app's private `appDataFolder` and only uploaded after you explicitly confirm.
+When configured:
+
+- **Settings → Account** (and the desktop sidebar) lets you **Sign in with Google**. Signing in is optional — without it, all local trees remain fully usable and you are treated as the owner.
+- **Settings → Google Drive Backup** lets you connect, back up, and restore. Backups are written to the app's private `appDataFolder` and only uploaded after you explicitly confirm.
+- **Share a tree** from the 👥 button in the tree view: invite a Google account by email as *Viewer* (read-only), *Editor* (can edit), or *Owner*. The tree is published as a JSON snapshot to your Drive and the invitee receives an email granting access; they open the copied share link (`#/shared/<fileId>`) to import the tree on their device.
 
 ---
 
@@ -207,7 +221,7 @@ The IndexedDB schema lives in [`src/services/db.ts`](src/services/db.ts). Increm
 - [x] PDF export (jsPDF + html2canvas)
 - [x] Multiple tree view layouts (radial, horizontal, timeline)
 - [x] Google Drive sync
-- [ ] Collaborative sharing with role-based permissions
-- [ ] Authentication (Google Sign-In / email)
+- [x] Collaborative sharing with role-based permissions
+- [x] Authentication (Google Sign-In)
 - [x] Automated unit tests (Vitest)
 - [ ] End-to-end tests (Playwright)

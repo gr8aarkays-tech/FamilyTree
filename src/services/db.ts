@@ -4,12 +4,12 @@
  */
 import { openDB } from 'idb';
 import type { IDBPDatabase } from 'idb';
-import type { Person, Relationship, FamilyTree, Reminder, AppSettings } from '../types';
+import type { Person, Relationship, FamilyTree, Reminder, AppSettings, TreeMember } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { v4 as uuidv4 } from 'uuid';
 
 const DB_NAME = 'family-tree-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 type FamilyTreeDB = {
   familyTrees: {
@@ -32,6 +32,11 @@ type FamilyTreeDB = {
     value: Reminder;
     indexes: { 'by-tree': string; 'by-person': string };
   };
+  members: {
+    key: string;
+    value: TreeMember;
+    indexes: { 'by-tree': string };
+  };
   settings: {
     key: string;
     value: AppSettings & { id: string };
@@ -43,26 +48,34 @@ let _db: IDBPDatabase<FamilyTreeDB> | null = null;
 async function getDb(): Promise<IDBPDatabase<FamilyTreeDB>> {
   if (_db) return _db;
   _db = await openDB<FamilyTreeDB>(DB_NAME, DB_VERSION, {
-    upgrade(db) {
-      // FamilyTrees
-      const treesStore = db.createObjectStore('familyTrees', { keyPath: 'id' });
-      treesStore.createIndex('by-owner', 'ownerId');
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        // FamilyTrees
+        const treesStore = db.createObjectStore('familyTrees', { keyPath: 'id' });
+        treesStore.createIndex('by-owner', 'ownerId');
 
-      // Persons
-      const personsStore = db.createObjectStore('persons', { keyPath: 'id' });
-      personsStore.createIndex('by-tree', 'familyTreeId');
+        // Persons
+        const personsStore = db.createObjectStore('persons', { keyPath: 'id' });
+        personsStore.createIndex('by-tree', 'familyTreeId');
 
-      // Relationships
-      const relStore = db.createObjectStore('relationships', { keyPath: 'id' });
-      relStore.createIndex('by-tree', 'familyTreeId');
+        // Relationships
+        const relStore = db.createObjectStore('relationships', { keyPath: 'id' });
+        relStore.createIndex('by-tree', 'familyTreeId');
 
-      // Reminders
-      const remStore = db.createObjectStore('reminders', { keyPath: 'id' });
-      remStore.createIndex('by-tree', 'familyTreeId');
-      remStore.createIndex('by-person', 'personId');
+        // Reminders
+        const remStore = db.createObjectStore('reminders', { keyPath: 'id' });
+        remStore.createIndex('by-tree', 'familyTreeId');
+        remStore.createIndex('by-person', 'personId');
 
-      // Settings (single record, key = 'app')
-      db.createObjectStore('settings', { keyPath: 'id' });
+        // Settings (single record, key = 'app')
+        db.createObjectStore('settings', { keyPath: 'id' });
+      }
+
+      if (oldVersion < 2) {
+        // Tree members — role-based sharing
+        const membersStore = db.createObjectStore('members', { keyPath: 'id' });
+        membersStore.createIndex('by-tree', 'familyTreeId');
+      }
     },
   });
   return _db;
@@ -98,7 +111,7 @@ export async function saveTree(tree: Omit<FamilyTree, 'id' | 'createdAt' | 'upda
 
 export async function deleteTree(id: string): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['familyTrees', 'persons', 'relationships', 'reminders'], 'readwrite');
+  const tx = db.transaction(['familyTrees', 'persons', 'relationships', 'reminders', 'members'], 'readwrite');
   await Promise.all([
     tx.objectStore('familyTrees').delete(id),
     (async () => {
@@ -112,6 +125,10 @@ export async function deleteTree(id: string): Promise<void> {
     (async () => {
       const rems = await tx.objectStore('reminders').index('by-tree').getAllKeys(id);
       await Promise.all(rems.map(k => tx.objectStore('reminders').delete(k)));
+    })(),
+    (async () => {
+      const memberKeys = await tx.objectStore('members').index('by-tree').getAllKeys(id);
+      await Promise.all(memberKeys.map(k => tx.objectStore('members').delete(k)));
     })(),
   ]);
   await tx.done;
@@ -236,6 +253,40 @@ export async function deleteReminder(id: string): Promise<void> {
   await db.delete('reminders', id);
 }
 
+// ─── Tree member CRUD ────────────────────────────────────────────────────────
+
+export async function getMembersByTree(treeId: string): Promise<TreeMember[]> {
+  const db = await getDb();
+  return db.getAllFromIndex('members', 'by-tree', treeId);
+}
+
+export async function getAllMembers(): Promise<TreeMember[]> {
+  const db = await getDb();
+  return db.getAll('members');
+}
+
+export async function saveMember(member: Omit<TreeMember, 'id' | 'invitedAt'> & Partial<Pick<TreeMember, 'id' | 'invitedAt'>>): Promise<TreeMember> {
+  const db = await getDb();
+  const record: TreeMember = {
+    id: member.id ?? uuidv4(),
+    invitedAt: member.invitedAt ?? new Date().toISOString(),
+    familyTreeId: member.familyTreeId,
+    userId: member.userId,
+    email: member.email,
+    name: member.name,
+    picture: member.picture,
+    role: member.role,
+    invitedBy: member.invitedBy,
+  };
+  await db.put('members', record);
+  return record;
+}
+
+export async function deleteMember(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete('members', id);
+}
+
 // ─── Settings ────────────────────────────────────────────────────────────────
 
 export async function getSettings(): Promise<AppSettings> {
@@ -261,37 +312,42 @@ export interface BackupData {
   persons: Person[];
   relationships: Relationship[];
   reminders: Reminder[];
+  members: TreeMember[];
   settings: AppSettings;
 }
 
 export async function exportBackup(): Promise<BackupData> {
   const db = await getDb();
-  const [trees, persons, relationships, reminders, settings] = await Promise.all([
+  const [trees, persons, relationships, reminders, members, settings] = await Promise.all([
     db.getAll('familyTrees'),
     db.getAll('persons'),
     db.getAll('relationships'),
     db.getAll('reminders'),
+    db.getAll('members'),
     getSettings(),
   ]);
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     trees,
     persons,
     relationships,
     reminders,
+    members,
     settings,
   };
 }
 
 export async function importBackup(data: BackupData): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['familyTrees', 'persons', 'relationships', 'reminders', 'settings'], 'readwrite');
+  const tx = db.transaction(['familyTrees', 'persons', 'relationships', 'reminders', 'members', 'settings'], 'readwrite');
   await Promise.all([
     ...data.trees.map(t => tx.objectStore('familyTrees').put(t)),
     ...data.persons.map(p => tx.objectStore('persons').put(p)),
     ...data.relationships.map(r => tx.objectStore('relationships').put(r)),
     ...data.reminders.map(r => tx.objectStore('reminders').put(r)),
+    // `members` is absent from version-1 backups
+    ...(data.members ?? []).map(m => tx.objectStore('members').put(m)),
     tx.objectStore('settings').put({ ...data.settings, id: 'app' }),
   ]);
   await tx.done;

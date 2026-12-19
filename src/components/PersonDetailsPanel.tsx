@@ -9,6 +9,8 @@ interface PersonDetailsPanelProps {
   reminders: Reminder[];
   anchorPersonId?: string;
   isAnchor: boolean;
+  /** When false the panel is read-only (viewer role) */
+  canEdit: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onSetAnchor: () => void;
@@ -20,7 +22,7 @@ interface PersonDetailsPanelProps {
 
 export function PersonDetailsPanel({
   person, persons, relationships, reminders,
-  anchorPersonId, isAnchor,
+  anchorPersonId, isAnchor, canEdit,
   onEdit, onDelete, onSetAnchor, onAddRelative, onCreateReminder, onClose, onViewOnTree,
 }: PersonDetailsPanelProps) {
   const { settings } = useSettings();
@@ -140,12 +142,21 @@ export function PersonDetailsPanel({
 
       {/* Actions */}
       <div className="p-4 grid grid-cols-2 gap-2">
-        <ActionButton icon="✏️" label="Edit" onClick={onEdit} />
-        <ActionButton icon="➕" label="Add Relation" onClick={onAddRelative} />
-        {!isAnchor && <ActionButton icon="⚓" label="Set as Me" onClick={onSetAnchor} />}
-        <ActionButton icon="🎯" label="View on Tree" onClick={onViewOnTree} />
-        <ActionButton icon="🔔" label="Reminder" onClick={onCreateReminder} />
-        <ActionButton icon="🗑️" label="Delete" onClick={onDelete} variant="danger" />
+        {canEdit ? (
+          <>
+            <ActionButton icon="✏️" label="Edit" onClick={onEdit} />
+            <ActionButton icon="➕" label="Add Relation" onClick={onAddRelative} />
+            {!isAnchor && <ActionButton icon="⚓" label="Set as Me" onClick={onSetAnchor} />}
+            <ActionButton icon="🎯" label="View on Tree" onClick={onViewOnTree} />
+            <ActionButton icon="🔔" label="Reminder" onClick={onCreateReminder} />
+            <ActionButton icon="🗑️" label="Delete" onClick={onDelete} variant="danger" />
+          </>
+        ) : (
+          <>
+            <ActionButton icon="🎯" label="View on Tree" onClick={onViewOnTree} />
+            <p className="col-span-2 text-xs text-gray-400 dark:text-gray-500 text-center pt-1">Read-only access</p>
+          </>
+        )}
       </div>
     </div>
   );

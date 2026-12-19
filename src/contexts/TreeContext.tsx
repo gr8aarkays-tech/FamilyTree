@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
-import type { FamilyTree, Person, Relationship, Reminder } from '../types';
+import type { FamilyTree, Person, Relationship, Reminder, TreeMember, TreeRole } from '../types';
 import {
   getAllTrees, getTree, saveTree, deleteTree,
   getPersonsByTree, getAllPersons, savePerson, deletePerson,
   getRelationshipsByTree, saveRelationship, deleteRelationship,
   getRemindersByTree, getAllReminders, saveReminder, deleteReminder,
+  getMembersByTree, getAllMembers, saveMember, deleteMember,
 } from '../services/db';
+import { getCurrentUser } from '../services/auth';
 
 interface TreeContextValue {
   trees: FamilyTree[];
@@ -13,10 +15,14 @@ interface TreeContextValue {
   persons: Person[];
   relationships: Relationship[];
   reminders: Reminder[];
+  /** Members (roles) of the currently loaded tree */
+  members: TreeMember[];
   /** Persons across all trees — used by the dashboard / reminders pages */
   allPersons: Person[];
   /** Reminders across all trees — used by the dashboard / reminders pages */
   allReminders: Reminder[];
+  /** Members across all trees — used to show roles in tree lists */
+  allMembers: TreeMember[];
   loadTree: (id: string) => Promise<void>;
   refreshTrees: () => Promise<void>;
   refreshCurrent: () => Promise<void>;
@@ -33,6 +39,9 @@ interface TreeContextValue {
   updateReminder: (data: Reminder) => Promise<Reminder>;
   removeReminder: (id: string) => Promise<void>;
   setAnchor: (personId: string) => Promise<void>;
+  inviteMember: (email: string, role: TreeRole) => Promise<TreeMember>;
+  changeMemberRole: (memberId: string, role: TreeRole) => Promise<void>;
+  removeMember: (memberId: string) => Promise<void>;
 }
 
 const TreeContext = createContext<TreeContextValue | null>(null);
@@ -43,8 +52,10 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   const [persons, setPersons] = useState<Person[]>([]);
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [members, setMembers] = useState<TreeMember[]>([]);
   const [allPersons, setAllPersons] = useState<Person[]>([]);
   const [allReminders, setAllReminders] = useState<Reminder[]>([]);
+  const [allMembers, setAllMembers] = useState<TreeMember[]>([]);
 
   const refreshTrees = useCallback(async () => {
     const all = await getAllTrees();
@@ -53,25 +64,28 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reloadGlobalData = useCallback(async () => {
-    const [p, r] = await Promise.all([getAllPersons(), getAllReminders()]);
+    const [p, r, m] = await Promise.all([getAllPersons(), getAllReminders(), getAllMembers()]);
     setAllPersons(p);
     setAllReminders(r);
+    setAllMembers(m);
   }, []);
 
   useEffect(() => { refreshTrees(); reloadGlobalData(); }, [refreshTrees, reloadGlobalData]);
 
   const loadTree = useCallback(async (id: string) => {
-    const [tree, pArr, rArr, remArr] = await Promise.all([
+    const [tree, pArr, rArr, remArr, memArr] = await Promise.all([
       getTree(id),
       getPersonsByTree(id),
       getRelationshipsByTree(id),
       getRemindersByTree(id),
+      getMembersByTree(id),
     ]);
     if (!tree) return;
     setCurrentTree(tree);
     setPersons(pArr);
     setRelationships(rArr);
     setReminders(remArr);
+    setMembers(memArr);
   }, []);
 
   const refreshCurrent = useCallback(async () => {
@@ -80,10 +94,24 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   }, [currentTree, loadTree]);
 
   const createTree = useCallback(async (data: Omit<FamilyTree, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const t = await saveTree(data);
+    const user = getCurrentUser();
+    // Trees created while signed in belong to the signed-in account.
+    const t = await saveTree({ ...data, ownerId: user?.id ?? data.ownerId });
+    if (user) {
+      await saveMember({
+        familyTreeId: t.id,
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        picture: user.picture,
+        role: 'owner',
+        invitedBy: user.id,
+      });
+    }
     await refreshTrees();
+    await reloadGlobalData();
     return t;
-  }, [refreshTrees]);
+  }, [refreshTrees, reloadGlobalData]);
 
   const updateTree = useCallback(async (data: FamilyTree) => {
     const t = await saveTree(data);
@@ -99,10 +127,40 @@ export function TreeProvider({ children }: { children: ReactNode }) {
       setPersons([]);
       setRelationships([]);
       setReminders([]);
+      setMembers([]);
     }
     await refreshTrees();
     await reloadGlobalData();
   }, [currentTree, refreshTrees, reloadGlobalData]);
+
+  const inviteMember = useCallback(async (email: string, role: TreeRole) => {
+    if (!currentTree) throw new Error('No tree loaded');
+    const user = getCurrentUser();
+    const m = await saveMember({
+      familyTreeId: currentTree.id,
+      userId: email,
+      email,
+      role,
+      invitedBy: user?.id,
+    });
+    setMembers(prev => [...prev, m]);
+    await reloadGlobalData();
+    return m;
+  }, [currentTree, reloadGlobalData]);
+
+  const changeMemberRole = useCallback(async (memberId: string, role: TreeRole) => {
+    const existing = members.find(m => m.id === memberId);
+    if (!existing) return;
+    const m = await saveMember({ ...existing, role });
+    setMembers(prev => prev.map(x => x.id === m.id ? m : x));
+    await reloadGlobalData();
+  }, [members, reloadGlobalData]);
+
+  const removeMemberById = useCallback(async (memberId: string) => {
+    await deleteMember(memberId);
+    setMembers(prev => prev.filter(m => m.id !== memberId));
+    await reloadGlobalData();
+  }, [reloadGlobalData]);
 
   const addPerson = useCallback(async (data: Omit<Person, 'id' | 'createdAt' | 'updatedAt'>) => {
     const p = await savePerson(data);
@@ -170,14 +228,15 @@ export function TreeProvider({ children }: { children: ReactNode }) {
 
   return (
     <TreeContext.Provider value={{
-      trees, currentTree, persons, relationships, reminders,
-      allPersons, allReminders,
+      trees, currentTree, persons, relationships, reminders, members,
+      allPersons, allReminders, allMembers,
       loadTree, refreshTrees, refreshCurrent,
       createTree, updateTree, removeTree,
       addPerson, updatePerson, removePerson,
       addRelationship, removeRelationship,
       addReminder, updateReminder, removeReminder,
       setAnchor,
+      inviteMember, changeMemberRole, removeMember: removeMemberById,
     }}>
       {children}
     </TreeContext.Provider>

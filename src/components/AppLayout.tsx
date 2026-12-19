@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 const navItems = [
   { to: '/',           label: 'Home',      icon: '🏠' },
@@ -74,6 +75,7 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+          <AccountBox />
         </aside>
       )}
 
@@ -81,6 +83,55 @@ export function AppLayout() {
       {!insideTree && (
         <style>{`@media (min-width: 768px) { main { margin-left: 224px; } }`}</style>
       )}
+    </div>
+  );
+}
+
+function AccountBox() {
+  const { user, signIn, signOut, configured } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  if (!configured) return null;
+
+  if (!user) {
+    return (
+      <div className="mt-2 px-1">
+        <button
+          onClick={async () => {
+            setBusy(true);
+            setError('');
+            try {
+              await signIn();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Sign-in failed');
+            } finally {
+              setBusy(false);
+            }
+          }}
+          disabled={busy}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
+        >
+          <span>🔐</span> {busy ? 'Signing in…' : 'Sign in with Google'}
+        </button>
+        {error && <p className="text-[11px] text-red-500 mt-1 px-1">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 flex items-center gap-2 px-1">
+      {user.picture ? (
+        <img src={user.picture} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+      ) : (
+        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-xs font-bold text-blue-600 dark:text-blue-300 shrink-0">
+          {user.email[0]?.toUpperCase()}
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-medium text-gray-800 dark:text-gray-200 truncate">{user.name || user.email}</p>
+        <button onClick={signOut} className="text-[11px] text-gray-400 hover:text-red-500">Sign out</button>
+      </div>
     </div>
   );
 }

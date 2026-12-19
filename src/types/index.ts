@@ -102,6 +102,31 @@ export const DEFAULT_SETTINGS: AppSettings = {
   onboardingComplete: false,
 };
 
+// ─── Identity & sharing ──────────────────────────────────────────────────────
+
+export type TreeRole = 'owner' | 'editor' | 'viewer';
+
+export interface AuthUser {
+  /** Google account id (`sub` claim) */
+  id: string;
+  email: string;
+  name?: string;
+  picture?: string;
+}
+
+export interface TreeMember {
+  id: string;
+  familyTreeId: string;
+  /** Google account id when known, otherwise the invitee's email */
+  userId: string;
+  email: string;
+  name?: string;
+  picture?: string;
+  role: TreeRole;
+  invitedBy?: string;
+  invitedAt: string;
+}
+
 // ─── UI helpers ──────────────────────────────────────────────────────────────
 
 export interface TreeNode {

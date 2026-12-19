@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
+import { AuthProvider } from './contexts/AuthContext';
 import { TreeProvider, useTree } from './contexts/TreeContext';
 import { AppLayout } from './components/AppLayout';
 import { InstallBanner } from './components/InstallBanner';
@@ -13,6 +14,7 @@ const TreeViewPage   = lazy(() => import('./pages/TreeViewPage'));
 const RemindersPage  = lazy(() => import('./pages/RemindersPage'));
 const SettingsPage   = lazy(() => import('./pages/SettingsPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const SharedTreePage = lazy(() => import('./pages/SharedTreePage'));
 
 function AppRoutes() {
   const { settings } = useSettings();
@@ -63,6 +65,7 @@ function AppRoutes() {
             <Route path="/trees/:treeId/edit" element={<TreeFormPage />} />
             <Route path="/reminders"     element={<RemindersPage />} />
             <Route path="/settings"      element={<SettingsPage />} />
+            <Route path="/shared/:fileId" element={<SharedTreePage />} />
             <Route path="*"              element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
@@ -76,9 +79,11 @@ export default function App() {
   return (
     <HashRouter>
       <SettingsProvider>
-        <TreeProvider>
-          <AppRoutes />
-        </TreeProvider>
+        <AuthProvider>
+          <TreeProvider>
+            <AppRoutes />
+          </TreeProvider>
+        </AuthProvider>
       </SettingsProvider>
     </HashRouter>
   );

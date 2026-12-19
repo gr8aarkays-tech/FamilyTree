@@ -2,11 +2,19 @@ import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTree } from '../contexts/TreeContext';
 import { useSettings } from '../contexts/SettingsContext';
+import { useAuth } from '../contexts/AuthContext';
 import { TreeVisualization } from '../components/TreeVisualization';
 import { PersonDetailsPanel } from '../components/PersonDetailsPanel';
 import { PersonForm } from '../components/PersonForm';
 import { AddRelativeWizard } from '../components/AddRelativeWizard';
-import type { Person, RelationshipType, TreeViewMode } from '../types';
+import { ShareDialog } from '../components/ShareDialog';
+import { roleFor, canEdit, canManageSharing } from '../services/permissions';
+import { buildShareBundle, buildShareUrl } from '../services/sharing';
+import {
+  isConfigured as isDriveConfigured,
+  publishTree, grantAccess, revokeAccess, findSharedTree,
+} from '../services/googleDrive';
+import type { Person, RelationshipType, TreeRole, TreeViewMode } from '../types';
 
 type SidePanel = 'none' | 'details' | 'add-person' | 'edit-person' | 'add-relative' | 'create-reminder';
 
@@ -25,23 +33,78 @@ export default function TreeViewPage() {
   const { treeId } = useParams<{ treeId: string }>();
   const navigate = useNavigate();
   const {
-    currentTree, persons, relationships, reminders,
+    currentTree, persons, relationships, reminders, members,
     loadTree, addPerson, updatePerson, removePerson,
     addRelationship, addReminder, setAnchor,
+    inviteMember, changeMemberRole, removeMember,
   } = useTree();
   const { settings, updateSettings } = useSettings();
+  const { user } = useAuth();
 
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [sidePanel, setSidePanel] = useState<SidePanel>('none');
   const [editingPerson, setEditingPerson] = useState<Person | null>(null);
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (treeId) loadTree(treeId);
   }, [treeId, loadTree]);
 
   const selectedPerson = persons.find(p => p.id === selectedPersonId) ?? null;
+
+  const role = currentTree ? roleFor(currentTree, members, user) : null;
+  const mayEdit = canEdit(role);
+  const mayShare = canManageSharing(role);
+
+  /** Publishes the current snapshot to Drive and grants the invitee access. */
+  async function handleInvite(email: string, inviteRole: TreeRole): Promise<string | undefined> {
+    if (!currentTree) throw new Error('No tree loaded');
+    const member = await inviteMember(email, inviteRole);
+
+    if (!isDriveConfigured() || !user) return undefined;
+
+    // Stamp ownership onto the snapshot so recipients resolve their own role
+    // from the members list rather than inheriting ownership.
+    const snapshot = { ...currentTree, ownerId: user.id };
+    const bundleMembers = members.filter(m => m.id !== member.id);
+    const hasOwnerRow = bundleMembers.some(
+      m => m.userId === user.id || (m.role === 'owner' && m.email.toLowerCase() === user.email.toLowerCase())
+    );
+    if (!hasOwnerRow) {
+      bundleMembers.push({
+        id: `owner-${user.id}`,
+        familyTreeId: currentTree.id,
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        picture: user.picture,
+        role: 'owner',
+        invitedAt: new Date().toISOString(),
+      });
+    }
+    bundleMembers.push(member);
+
+    const bundle = buildShareBundle(snapshot, persons, relationships, reminders, bundleMembers);
+    const file = await publishTree(currentTree.id, currentTree.name, JSON.stringify(bundle));
+    await grantAccess(file.id, email, inviteRole === 'viewer' ? 'reader' : 'writer');
+    return buildShareUrl(file.id);
+  }
+
+  async function handleRemoveMember(memberId: string) {
+    const member = members.find(m => m.id === memberId);
+    await removeMember(memberId);
+    // Best-effort: revoke the Drive permission as well so the link stops working.
+    if (member && currentTree && isDriveConfigured()) {
+      try {
+        const file = await findSharedTree(currentTree.id);
+        if (file) await revokeAccess(file.id, member.email);
+      } catch {
+        /* permission may already be gone — ignore */
+      }
+    }
+  }
 
   const handlePersonClick = useCallback((personId: string) => {
     setSelectedPersonId(personId);
@@ -107,6 +170,23 @@ export default function TreeViewPage() {
     );
   }
 
+  if (role === null) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="text-center max-w-sm space-y-3">
+          <div className="text-5xl">🔒</div>
+          <h1 className="text-lg font-bold text-gray-800 dark:text-white">No access to this tree</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Your Google account doesn’t have permission to view “{currentTree.name}”. Ask the owner to share it with you.
+          </p>
+          <button onClick={() => navigate('/')} className="text-sm text-blue-500 font-medium hover:underline">
+            Back to home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Top bar */}
@@ -128,7 +208,12 @@ export default function TreeViewPage() {
         </select>
 
         <button onClick={() => setSearchOpen(!searchOpen)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Search">🔍</button>
-        <button onClick={() => navigate(`/trees/${treeId}/edit`)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Tree settings">⚙️</button>
+        {mayShare && (
+          <button onClick={() => setShareOpen(true)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Share tree" title="Share tree">👥</button>
+        )}
+        {mayEdit && (
+          <button onClick={() => navigate(`/trees/${treeId}/edit`)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label="Tree settings">⚙️</button>
+        )}
       </div>
 
       {/* Search bar */}
@@ -186,6 +271,7 @@ export default function TreeViewPage() {
                 reminders={reminders}
                 anchorPersonId={currentTree.anchorPersonId}
                 isAnchor={currentTree.anchorPersonId === selectedPerson.id}
+                canEdit={mayEdit}
                 onEdit={() => { setEditingPerson(selectedPerson); setSidePanel('edit-person'); }}
                 onDelete={handleDeletePerson}
                 onSetAnchor={() => { setAnchor(selectedPerson.id); }}
@@ -255,13 +341,28 @@ export default function TreeViewPage() {
       </div>
 
       {/* FAB */}
-      <button
-        onClick={() => setSidePanel('add-person')}
-        className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-blue-500 text-white shadow-lg flex items-center justify-center text-2xl hover:bg-blue-600 transition-colors z-20 md:bottom-6"
-        aria-label="Add person"
-      >
-        +
-      </button>
+      {mayEdit && (
+        <button
+          onClick={() => setSidePanel('add-person')}
+          className="fixed bottom-24 right-5 w-14 h-14 rounded-full bg-blue-500 text-white shadow-lg flex items-center justify-center text-2xl hover:bg-blue-600 transition-colors z-20 md:bottom-6"
+          aria-label="Add person"
+        >
+          +
+        </button>
+      )}
+
+      {shareOpen && (
+        <ShareDialog
+          treeName={currentTree.name}
+          members={members}
+          user={user}
+          canManage={mayShare}
+          onInvite={handleInvite}
+          onChangeRole={changeMemberRole}
+          onRemove={handleRemoveMember}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </div>
   );
 }
