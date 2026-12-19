@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTree } from '../contexts/TreeContext';
+import { useAuth } from '../contexts/AuthContext';
+import { roleFor, canEdit, canManageSharing, ROLE_LABELS } from '../services/permissions';
 import { getUpcomingReminders } from '../services/reminderEngine';
 
 export default function HomePage() {
-  const { trees, removeTree, allReminders, allPersons } = useTree();
+  const { trees, removeTree, allReminders, allPersons, allMembers } = useTree();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -62,7 +65,12 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {trees.map(tree => (
+              {trees.map(tree => {
+                const myRole = roleFor(tree, allMembers, user);
+                const memberCount = allMembers.filter(m => m.familyTreeId === tree.id).length;
+                const shared = memberCount > 1;
+                const showRole = Boolean(user) && myRole !== null && myRole !== 'owner';
+                return (
                 <div
                   key={tree.id}
                   className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-4 shadow-sm hover:shadow-md transition-shadow"
@@ -82,28 +90,41 @@ export default function HomePage() {
                         onClick={() => navigate(`/trees/${tree.id}`)}
                         aria-label={`Open ${tree.name}`}
                       >
-                        <h3 className="font-semibold text-gray-800 dark:text-white">{tree.name}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-gray-800 dark:text-white">{tree.name}</h3>
+                          {showRole && myRole && (
+                            <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300">
+                              {ROLE_LABELS[myRole]}
+                            </span>
+                          )}
+                        </div>
                         {tree.description && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-1">{tree.description}</p>}
                         <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
                           Updated {new Date(tree.updatedAt).toLocaleDateString()}
+                          {shared && <span> · Shared with {memberCount} people</span>}
                         </p>
                       </button>
                       <div className="flex gap-1 shrink-0">
+                        {canEdit(myRole) && (
                         <button
                           onClick={() => navigate(`/trees/${tree.id}/edit`)}
                           className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                           aria-label="Edit tree settings"
                         >✏️</button>
+                        )}
+                        {canManageSharing(myRole) && (
                         <button
                           onClick={() => setConfirmDelete(tree.id)}
                           className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500"
                           aria-label="Delete tree"
                         >🗑️</button>
+                        )}
                       </div>
                     </div>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
