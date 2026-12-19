@@ -91,7 +91,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
   return result === 'granted';
 }
 
-export function fireNotification(title: string, body: string, icon = '/icons/icon-192.png'): void {
+export function fireNotification(title: string, body: string, icon = `${import.meta.env.BASE_URL}icons/icon-192.svg`): void {
   if (Notification.permission === 'granted') {
     new Notification(title, { body, icon });
   }

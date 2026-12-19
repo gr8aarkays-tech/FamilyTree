@@ -124,6 +124,11 @@ export async function getPersonsByTree(treeId: string): Promise<Person[]> {
   return db.getAllFromIndex('persons', 'by-tree', treeId);
 }
 
+export async function getAllPersons(): Promise<Person[]> {
+  const db = await getDb();
+  return db.getAll('persons');
+}
+
 export async function getPerson(id: string): Promise<Person | undefined> {
   const db = await getDb();
   return db.get('persons', id);
@@ -199,6 +204,11 @@ export async function deleteRelationship(id: string): Promise<void> {
 export async function getRemindersByTree(treeId: string): Promise<Reminder[]> {
   const db = await getDb();
   return db.getAllFromIndex('reminders', 'by-tree', treeId);
+}
+
+export async function getAllReminders(): Promise<Reminder[]> {
+  const db = await getDb();
+  return db.getAll('reminders');
 }
 
 export async function getRemindersByPerson(personId: string): Promise<Reminder[]> {

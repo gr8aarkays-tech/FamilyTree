@@ -3,7 +3,7 @@ import { useTree } from '../contexts/TreeContext';
 import { getUpcomingReminders } from '../services/reminderEngine';
 
 export default function RemindersPage() {
-  const { reminders, persons, updateReminder, removeReminder } = useTree();
+  const { allReminders: reminders, allPersons: persons, updateReminder, removeReminder } = useTree();
 
   const upcoming = useMemo(() => getUpcomingReminders(reminders, persons, 30), [reminders, persons]);
   const all = [...reminders].sort((a, b) => a.type.localeCompare(b.type));

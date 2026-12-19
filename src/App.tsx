@@ -1,9 +1,10 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
-import { TreeProvider } from './contexts/TreeContext';
+import { TreeProvider, useTree } from './contexts/TreeContext';
 import { AppLayout } from './components/AppLayout';
 import { InstallBanner } from './components/InstallBanner';
+import { getUpcomingReminders, fireNotification } from './services/reminderEngine';
 
 const HomePage       = lazy(() => import('./pages/HomePage'));
 const TreesListPage  = lazy(() => import('./pages/TreesListPage'));
@@ -15,6 +16,32 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 
 function AppRoutes() {
   const { settings } = useSettings();
+  const { allReminders, allPersons } = useTree();
+
+  // Fire browser notifications for reminders that come due today.
+  // Runs in the foreground on load/whenever reminder data changes; a reminder
+  // is notified at most once per day (tracked in localStorage).
+  useEffect(() => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (!settings.birthdayReminders && !settings.deathAnniversaryReminders) return;
+
+    const due = getUpcomingReminders(allReminders, allPersons, 0);
+    const todayKey = new Date().toISOString().slice(0, 10);
+
+    for (const u of due) {
+      if (u.reminder.type === 'birthday' && !settings.birthdayReminders) continue;
+      if (u.reminder.type === 'death-anniversary' && !settings.deathAnniversaryReminders) continue;
+
+      const firedKey = `notif-fired-${u.reminder.id}-${todayKey}`;
+      if (localStorage.getItem(firedKey)) continue;
+
+      fireNotification(
+        u.reminder.type === 'birthday' ? '🎂 Birthday reminder' : '🕯️ Anniversary reminder',
+        u.label
+      );
+      localStorage.setItem(firedKey, '1');
+    }
+  }, [allReminders, allPersons, settings.birthdayReminders, settings.deathAnniversaryReminders]);
 
   if (!settings.onboardingComplete) {
     return (

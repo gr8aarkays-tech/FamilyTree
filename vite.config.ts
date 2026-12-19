@@ -38,7 +38,7 @@ export default defineConfig({
             short_name: 'New Tree',
             description: 'Create a new family tree',
             url: '/trees/new',
-            icons: [{ src: 'icons/icon-96.png', sizes: '96x96' }],
+            icons: [{ src: 'icons/icon-96.svg', sizes: '96x96', type: 'image/svg+xml' }],
           },
         ],
       },

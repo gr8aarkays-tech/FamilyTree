@@ -4,12 +4,12 @@ import { useTree } from '../contexts/TreeContext';
 import { getUpcomingReminders } from '../services/reminderEngine';
 
 export default function HomePage() {
-  const { trees, removeTree, reminders: allReminders, persons } = useTree();
+  const { trees, removeTree, allReminders, allPersons } = useTree();
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   // Collect all reminders across all trees for the dashboard
-  const upcoming = getUpcomingReminders(allReminders, persons, 7);
+  const upcoming = getUpcomingReminders(allReminders, allPersons, 7);
 
   return (
     <div className="flex-1 overflow-y-auto">

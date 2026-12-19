@@ -1,9 +1,10 @@
-import { Fragment, useState } from 'react';
-import type { Person, RelationshipType } from '../types';
+import { Fragment, useMemo, useState } from 'react';
+import type { Person, Relationship, RelationshipType } from '../types';
 
 interface AddRelativeWizardProps {
   currentPerson: Person;
   allPersons: Person[];
+  relationships: Relationship[];
   onSaveNewPerson: (
     personData: Omit<Person, 'id' | 'createdAt' | 'updatedAt' | 'familyTreeId'>,
     relationship: { personAId: string; personBId: string; type: RelationshipType }
@@ -17,27 +18,35 @@ interface AddRelativeWizardProps {
 
 type Step = 'choose-relation' | 'select-existing' | 'add-new';
 
+type RelKind = 'parent' | 'child' | 'spouse' | 'sibling';
+
 type RelOption = {
   label: string;
-  type: RelationshipType;
-  aIsParent?: boolean; // for parent-child: is currentPerson the parent?
+  kind: RelKind;
 };
 
 const REL_OPTIONS: RelOption[] = [
-  { label: '👨 Father', type: 'parent-child', aIsParent: false },
-  { label: '👩 Mother', type: 'parent-child', aIsParent: false },
-  { label: '👦 Son', type: 'parent-child', aIsParent: true },
-  { label: '👧 Daughter', type: 'parent-child', aIsParent: true },
-  { label: '👫 Spouse / Partner', type: 'spouse' },
-  { label: '👱 Brother / Sister', type: 'parent-child', aIsParent: false }, // sibling via shared parent — simplification
+  { label: '👨 Father', kind: 'parent' },
+  { label: '👩 Mother', kind: 'parent' },
+  { label: '👦 Son', kind: 'child' },
+  { label: '👧 Daughter', kind: 'child' },
+  { label: '👫 Spouse / Partner', kind: 'spouse' },
+  { label: '👱 Brother / Sister', kind: 'sibling' },
 ];
 
 export function AddRelativeWizard({
-  currentPerson, allPersons, onSaveNewPerson, onLinkExisting, onCancel,
+  currentPerson, allPersons, relationships, onSaveNewPerson, onLinkExisting, onCancel,
 }: AddRelativeWizardProps) {
   const [step, setStep] = useState<Step>('choose-relation');
   const [selectedRel, setSelectedRel] = useState<RelOption | null>(null);
   const [existingId, setExistingId] = useState('');
+
+  // A sibling is expressed by sharing a parent. Use the current person's first
+  // existing parent; siblings can't be added until a parent exists.
+  const sharedParentId = useMemo(
+    () => relationships.find(r => r.type === 'parent-child' && r.personBId === currentPerson.id)?.personAId,
+    [relationships, currentPerson.id]
+  );
 
   // Simple new person fields (minimal)
   const [firstName, setFirstName] = useState('');
@@ -47,16 +56,19 @@ export function AddRelativeWizard({
 
   function buildRelationship(otherPersonId: string): { personAId: string; personBId: string; type: RelationshipType } | null {
     if (!selectedRel) return null;
-    if (selectedRel.type === 'spouse') {
-      return { personAId: currentPerson.id, personBId: otherPersonId, type: 'spouse' };
-    }
-    // parent-child
-    if (selectedRel.aIsParent) {
-      // currentPerson is parent
-      return { personAId: currentPerson.id, personBId: otherPersonId, type: 'parent-child' };
-    } else {
-      // other person is parent of currentPerson
-      return { personAId: otherPersonId, personBId: currentPerson.id, type: 'parent-child' };
+    switch (selectedRel.kind) {
+      case 'spouse':
+        return { personAId: currentPerson.id, personBId: otherPersonId, type: 'spouse' };
+      case 'child':
+        // current person is the parent of the other person
+        return { personAId: currentPerson.id, personBId: otherPersonId, type: 'parent-child' };
+      case 'parent':
+        // the other person is the parent of the current person
+        return { personAId: otherPersonId, personBId: currentPerson.id, type: 'parent-child' };
+      case 'sibling':
+        // the other person becomes a child of the shared parent
+        if (!sharedParentId) return null;
+        return { personAId: sharedParentId, personBId: otherPersonId, type: 'parent-child' };
     }
   }
 
@@ -103,21 +115,33 @@ export function AddRelativeWizard({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            {REL_OPTIONS.map(opt => (
-              <button
-                key={opt.label}
-                type="button"
-                onClick={() => setSelectedRel(opt)}
-                className={`py-3 px-3 rounded-xl border-2 text-sm transition-colors text-left font-medium ${
-                  selectedRel?.label === opt.label
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                    : 'border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-blue-900/10'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+            {REL_OPTIONS.map(opt => {
+              const disabled = opt.kind === 'sibling' && !sharedParentId;
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setSelectedRel(opt)}
+                  className={`py-3 px-3 rounded-xl border-2 text-sm transition-colors text-left font-medium ${
+                    disabled
+                      ? 'border-gray-100 dark:border-gray-700 text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                      : selectedRel?.label === opt.label
+                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
+                      : 'border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-blue-900/10'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
+
+          {!sharedParentId && (
+            <p className="text-xs text-gray-400 dark:text-gray-500">
+              Tip: add a parent for {currentPerson.firstName} first to add a brother or sister.
+            </p>
+          )}
 
           {selectedRel && (
             <div className="pt-2 border-t border-gray-100 dark:border-gray-700 space-y-2">

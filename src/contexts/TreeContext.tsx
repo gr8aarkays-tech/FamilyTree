@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect, useState, useCallback, type React
 import type { FamilyTree, Person, Relationship, Reminder } from '../types';
 import {
   getAllTrees, getTree, saveTree, deleteTree,
-  getPersonsByTree, savePerson, deletePerson,
+  getPersonsByTree, getAllPersons, savePerson, deletePerson,
   getRelationshipsByTree, saveRelationship, deleteRelationship,
-  getRemindersByTree, saveReminder, deleteReminder,
+  getRemindersByTree, getAllReminders, saveReminder, deleteReminder,
 } from '../services/db';
 
 interface TreeContextValue {
@@ -13,6 +13,10 @@ interface TreeContextValue {
   persons: Person[];
   relationships: Relationship[];
   reminders: Reminder[];
+  /** Persons across all trees — used by the dashboard / reminders pages */
+  allPersons: Person[];
+  /** Reminders across all trees — used by the dashboard / reminders pages */
+  allReminders: Reminder[];
   loadTree: (id: string) => Promise<void>;
   refreshTrees: () => Promise<void>;
   refreshCurrent: () => Promise<void>;
@@ -39,6 +43,8 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   const [persons, setPersons] = useState<Person[]>([]);
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [allPersons, setAllPersons] = useState<Person[]>([]);
+  const [allReminders, setAllReminders] = useState<Reminder[]>([]);
 
   const refreshTrees = useCallback(async () => {
     const all = await getAllTrees();
@@ -46,7 +52,13 @@ export function TreeProvider({ children }: { children: ReactNode }) {
     setTrees(all);
   }, []);
 
-  useEffect(() => { refreshTrees(); }, [refreshTrees]);
+  const reloadGlobalData = useCallback(async () => {
+    const [p, r] = await Promise.all([getAllPersons(), getAllReminders()]);
+    setAllPersons(p);
+    setAllReminders(r);
+  }, []);
+
+  useEffect(() => { refreshTrees(); reloadGlobalData(); }, [refreshTrees, reloadGlobalData]);
 
   const loadTree = useCallback(async (id: string) => {
     const [tree, pArr, rArr, remArr] = await Promise.all([
@@ -89,7 +101,8 @@ export function TreeProvider({ children }: { children: ReactNode }) {
       setReminders([]);
     }
     await refreshTrees();
-  }, [currentTree, refreshTrees]);
+    await reloadGlobalData();
+  }, [currentTree, refreshTrees, reloadGlobalData]);
 
   const addPerson = useCallback(async (data: Omit<Person, 'id' | 'createdAt' | 'updatedAt'>) => {
     const p = await savePerson(data);
@@ -97,14 +110,16 @@ export function TreeProvider({ children }: { children: ReactNode }) {
     if (currentTree) {
       await saveTree({ ...currentTree, updatedAt: new Date().toISOString() });
     }
+    await reloadGlobalData();
     return p;
-  }, [currentTree]);
+  }, [currentTree, reloadGlobalData]);
 
   const updatePerson = useCallback(async (data: Person) => {
     const p = await savePerson(data);
     setPersons(prev => prev.map(x => x.id === p.id ? p : x));
+    await reloadGlobalData();
     return p;
-  }, []);
+  }, [reloadGlobalData]);
 
   const removePerson = useCallback(async (id: string) => {
     if (!currentTree) return;
@@ -112,7 +127,8 @@ export function TreeProvider({ children }: { children: ReactNode }) {
     setPersons(prev => prev.filter(p => p.id !== id));
     setRelationships(prev => prev.filter(r => r.personAId !== id && r.personBId !== id));
     setReminders(prev => prev.filter(r => r.personId !== id));
-  }, [currentTree]);
+    await reloadGlobalData();
+  }, [currentTree, reloadGlobalData]);
 
   const addRelationship = useCallback(async (data: Omit<Relationship, 'id' | 'createdAt' | 'updatedAt'>) => {
     const r = await saveRelationship(data);
@@ -128,19 +144,22 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   const addReminder = useCallback(async (data: Omit<Reminder, 'id' | 'createdAt'>) => {
     const r = await saveReminder(data);
     setReminders(prev => [...prev, r]);
+    await reloadGlobalData();
     return r;
-  }, []);
+  }, [reloadGlobalData]);
 
   const updateReminder = useCallback(async (data: Reminder) => {
     const r = await saveReminder(data);
     setReminders(prev => prev.map(x => x.id === r.id ? r : x));
+    await reloadGlobalData();
     return r;
-  }, []);
+  }, [reloadGlobalData]);
 
   const removeReminder = useCallback(async (id: string) => {
     await deleteReminder(id);
     setReminders(prev => prev.filter(r => r.id !== id));
-  }, []);
+    await reloadGlobalData();
+  }, [reloadGlobalData]);
 
   const setAnchor = useCallback(async (personId: string) => {
     if (!currentTree) return;
@@ -152,6 +171,7 @@ export function TreeProvider({ children }: { children: ReactNode }) {
   return (
     <TreeContext.Provider value={{
       trees, currentTree, persons, relationships, reminders,
+      allPersons, allReminders,
       loadTree, refreshTrees, refreshCurrent,
       createTree, updateTree, removeTree,
       addPerson, updatePerson, removePerson,

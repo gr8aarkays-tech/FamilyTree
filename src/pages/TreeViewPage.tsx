@@ -204,6 +204,7 @@ export default function TreeViewPage() {
                   <AddRelativeWizard
                     currentPerson={selectedPerson}
                     allPersons={persons}
+                    relationships={relationships}
                     onSaveNewPerson={handleAddRelativeWizard}
                     onLinkExisting={handleLinkExisting}
                     onCancel={() => setSidePanel('details')}
