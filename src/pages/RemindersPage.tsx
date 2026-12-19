@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTree } from '../contexts/TreeContext';
 import { useTranslation } from '../i18n';
 import { getUpcomingReminders } from '../services/reminderEngine';
+import { LanguageSelector } from '../components/LanguageSelector';
 
 export default function RemindersPage() {
   const { allReminders: reminders, allPersons: persons, updateReminder, removeReminder } = useTree();
@@ -23,9 +24,14 @@ export default function RemindersPage() {
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-4 py-3">
-        <h1 className="text-lg font-bold text-gray-800 dark:text-white">{t('reminders.title')}</h1>
-        <p className="text-xs text-gray-400 dark:text-gray-500">{t('reminders.subtitle')}</p>
+      <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
+        <div>
+          <h1 className="text-lg font-bold text-gray-800 dark:text-white">{t('reminders.title')}</h1>
+          <p className="text-xs text-gray-400 dark:text-gray-500">{t('reminders.subtitle')}</p>
+        </div>
+        <div className="md:hidden">
+          <LanguageSelector variant="compact" />
+        </div>
       </div>
 
       <div className="p-4 space-y-6 max-w-xl mx-auto">

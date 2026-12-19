@@ -3,6 +3,7 @@ import { useTree } from '../contexts/TreeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../i18n';
 import { roleFor, ROLE_LABELS } from '../services/permissions';
+import { LanguageSelector } from '../components/LanguageSelector';
 
 export default function TreesListPage() {
   const { trees, allMembers } = useTree();
@@ -14,12 +15,17 @@ export default function TreesListPage() {
     <div className="flex-1 overflow-y-auto">
       <div className="sticky top-0 z-10 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-4 py-3 flex items-center justify-between">
         <h1 className="text-lg font-bold text-gray-800 dark:text-white">{t('trees.title')}</h1>
-        <button
-          onClick={() => navigate('/trees/new')}
-          className="flex items-center gap-1.5 bg-blue-500 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-blue-600 transition-colors"
-        >
-          {t('nav.newTree')}
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="md:hidden">
+            <LanguageSelector variant="compact" />
+          </div>
+          <button
+            onClick={() => navigate('/trees/new')}
+            className="flex items-center gap-1.5 bg-blue-500 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-blue-600 transition-colors"
+          >
+            {t('nav.newTree')}
+          </button>
+        </div>
       </div>
 
       <div className="p-4 space-y-3 max-w-xl mx-auto">
