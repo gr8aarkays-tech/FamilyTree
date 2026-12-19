@@ -48,16 +48,8 @@ function AppRoutes() {
     }
   }, [allReminders, allPersons, settings.birthdayReminders, settings.deathAnniversaryReminders]);
 
-  // First-time onboarding (no account required)
-  if (!settings.onboardingComplete) {
-    return (
-      <Suspense fallback={<LoadingScreen />}>
-        <OnboardingPage />
-      </Suspense>
-    );
-  }
-
-  // Auth gate: show login/register when Firebase is configured and no user
+  // Auth gate — show login/register FIRST when Firebase is configured and no user.
+  // This runs even before onboarding so new users sign in (or skip) before creating a tree.
   if (firebaseConfigured && !user && !authSkipped) {
     return (
       <Suspense fallback={<LoadingScreen />}>
@@ -65,6 +57,15 @@ function AppRoutes() {
           onSuccess={() => { /* AuthContext updates user automatically */ }}
           onSkip={() => setAuthSkipped(true)}
         />
+      </Suspense>
+    );
+  }
+
+  // First-time onboarding
+  if (!settings.onboardingComplete) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <OnboardingPage />
       </Suspense>
     );
   }
