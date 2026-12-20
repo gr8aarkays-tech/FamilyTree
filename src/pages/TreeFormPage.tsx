@@ -34,7 +34,7 @@ export default function TreeFormPage() {
     }
   }
 
-  const inputClass = 'w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
+  const inputClass = 'w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -86,7 +86,7 @@ export default function TreeFormPage() {
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 transition-colors"
+              className="flex-1 py-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600 transition-colors"
             >
               {existing ? t('treeForm.saveChanges') : t('treeForm.createTree')}
             </button>

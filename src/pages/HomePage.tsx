@@ -31,7 +31,7 @@ export default function HomePage() {
           </div>
           <button
             onClick={() => navigate('/trees/new')}
-            className="flex items-center gap-1.5 bg-blue-500 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-blue-600 transition-colors"
+            className="flex items-center gap-1.5 bg-brand-500 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-brand-600 transition-colors"
             aria-label={t('treeForm.createTitle')}
           >
             {t('nav.newTree')}
@@ -46,7 +46,7 @@ export default function HomePage() {
             <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">{t('home.upcoming')}</h2>
             <div className="space-y-2">
               {upcoming.slice(0, 3).map(u => (
-                <div key={u.reminder.id} className="flex items-center gap-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3">
+                <div key={u.reminder.id} className="flex items-center gap-3 bg-brand-50 dark:bg-brand-900/20 rounded-xl p-3">
                   <span className="text-2xl">{u.reminder.type === 'birthday' ? '🎂' : '🕯️'}</span>
                   <p className="text-sm text-gray-700 dark:text-gray-300">{u.label}</p>
                 </div>
@@ -66,7 +66,7 @@ export default function HomePage() {
               <p className="text-sm text-gray-400 dark:text-gray-500 mt-1 mb-4">{t('home.startBuilding')}</p>
               <button
                 onClick={() => navigate('/trees/new')}
-                className="px-6 py-3 bg-blue-500 text-white rounded-xl font-medium hover:bg-blue-600 transition-colors"
+                className="px-6 py-3 bg-brand-500 text-white rounded-xl font-medium hover:bg-brand-600 transition-colors"
               >
                 {t('home.createMyTree')}
               </button>
@@ -102,7 +102,7 @@ export default function HomePage() {
                         <div className="flex items-center gap-2">
                           <h3 className="font-semibold text-gray-800 dark:text-white">{tree.name}</h3>
                           {showRole && myRole && (
-                            <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300">
+                            <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-300">
                               {roleLabel}
                             </span>
                           )}

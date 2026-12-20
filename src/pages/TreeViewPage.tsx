@@ -182,7 +182,7 @@ export default function TreeViewPage() {
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {t('treeView.noAccessMessage', { name: currentTree.name })}
           </p>
-          <button onClick={() => navigate('/')} className="text-sm text-blue-500 font-medium hover:underline">
+          <button onClick={() => navigate('/')} className="text-sm text-brand-500 font-medium hover:underline">
             {t('treeView.backToHome')}
           </button>
         </div>
@@ -193,15 +193,15 @@ export default function TreeViewPage() {
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Top bar */}
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-700 px-3 py-2 flex items-center gap-2 shrink-0">
-        <button onClick={() => navigate('/')} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 w-8 h-8 flex items-center justify-center text-xl" aria-label={t('common.back')}>←</button>
+      <div className="bg-paper dark:bg-gray-900 border-b border-paper-dark dark:border-gray-700 px-3 py-2 flex items-center gap-2 shrink-0">
+        <button onClick={() => navigate('/')} className="text-brand-800 dark:text-gray-200 w-9 h-9 rounded-full border border-brand-100 dark:border-gray-600 hover:bg-brand-50 dark:hover:bg-gray-700 flex items-center justify-center text-lg" aria-label={t('common.back')}>←</button>
 
-        <h1 className="font-semibold text-gray-800 dark:text-white text-sm flex-1 truncate">{currentTree.name}</h1>
+        <div className="flex-1 min-w-0"><h1 className="font-bold text-brand-800 dark:text-white text-sm truncate uppercase tracking-wide">{currentTree.name}</h1><p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{t('treeView.peopleCount', { count: persons.length })}</p></div>
 
         <select
           value={settings.treeViewMode}
           onChange={e => updateSettings({ treeViewMode: e.target.value as TreeViewMode })}
-          className="shrink-0 text-xs rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 max-w-[8.5rem]"
+          className="shrink-0 text-xs font-medium rounded-full border border-brand-200 dark:border-gray-600 bg-brand-50 dark:bg-gray-700 text-brand-800 dark:text-gray-300 px-2.5 py-1.5 max-w-[6.5rem]"
           aria-label={t('treeView.treeViewMode')}
           title={t('treeView.treeViewMode')}
         >
@@ -210,14 +210,14 @@ export default function TreeViewPage() {
           ))}
         </select>
 
-        <LanguageSelector variant="compact" />
+        <LanguageSelector variant="compact" className="max-md:hidden" />
 
-        <button onClick={() => setSearchOpen(!searchOpen)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label={t('treeView.search')} title={t('treeView.search')}>🔍</button>
+        <button onClick={() => setSearchOpen(!searchOpen)} className="w-9 h-9 rounded-full border border-brand-100 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700" aria-label={t('treeView.search')} title={t('treeView.search')}>🔍</button>
         {mayShare && (
-          <button onClick={() => setShareOpen(true)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label={t('treeView.shareTree')} title={t('treeView.shareTree')}>👥</button>
+          <button onClick={() => setShareOpen(true)} className="w-9 h-9 rounded-full border border-brand-100 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700" aria-label={t('treeView.shareTree')} title={t('treeView.shareTree')}>👥</button>
         )}
         {mayEdit && (
-          <button onClick={() => navigate(`/trees/${treeId}/edit`)} className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" aria-label={t('treeView.treeSettings')} title={t('treeView.treeSettings')}>⚙️</button>
+          <button onClick={() => navigate(`/trees/${treeId}/edit`)} className="w-9 h-9 rounded-full border border-brand-100 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-brand-50 dark:hover:bg-gray-700" aria-label={t('treeView.treeSettings')} title={t('treeView.treeSettings')}>⚙️</button>
         )}
       </div>
 
@@ -225,7 +225,7 @@ export default function TreeViewPage() {
       {searchOpen && (
         <div className="bg-white dark:bg-gray-900 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
           <input
-            className="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             placeholder={t('treeView.searchPlaceholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -239,7 +239,7 @@ export default function TreeViewPage() {
                   className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 text-left"
                   onClick={() => { handlePersonClick(p.id); setSearch(''); setSearchOpen(false); }}
                 >
-                  <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-xs text-blue-600 dark:text-blue-300 font-bold">{p.firstName[0]}</div>
+                  <div className="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-900 flex items-center justify-center text-xs text-brand-600 dark:text-brand-300 font-bold">{p.firstName[0]}</div>
                   <span className="text-sm text-gray-700 dark:text-gray-300">{p.firstName} {p.lastName}</span>
                 </button>
               ))}
@@ -262,6 +262,7 @@ export default function TreeViewPage() {
             selectedPersonId={selectedPersonId ?? undefined}
             exportName={currentTree.name}
             onPersonClick={handlePersonClick}
+            onAddPerson={mayEdit && sidePanel === 'none' ? () => setSidePanel('add-person') : undefined}
           />
         </div>
 
@@ -345,17 +346,6 @@ export default function TreeViewPage() {
         )}
       </div>
 
-      {/* FAB */}
-      {mayEdit && sidePanel === 'none' && (
-        <button
-          onClick={() => setSidePanel('add-person')}
-          className="fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-6 w-14 h-14 rounded-full bg-blue-500 text-white shadow-lg flex items-center justify-center text-2xl hover:bg-blue-600 transition-colors z-20"
-          aria-label={t('treeView.addPerson')}
-        >
-          +
-        </button>
-      )}
-
       {shareOpen && (
         <ShareDialog
           treeName={currentTree.name}
@@ -394,7 +384,7 @@ function CreateReminderPanel({ person, treeId: _treeId, onSave, onClose }: {
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('reminders.reminderType')}</label>
           <div className="flex gap-2">
-            <button onClick={() => setType('birthday')} className={`flex-1 py-3 rounded-xl text-sm font-medium border-2 transition-colors ${type === 'birthday' ? 'bg-blue-500 border-blue-500 text-white' : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}>
+            <button onClick={() => setType('birthday')} className={`flex-1 py-3 rounded-xl text-sm font-medium border-2 transition-colors ${type === 'birthday' ? 'bg-brand-500 border-brand-500 text-white' : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}>
               🎂 {t('reminders.birthday')}
             </button>
             <button onClick={() => setType('death-anniversary')} className={`flex-1 py-3 rounded-xl text-sm font-medium border-2 transition-colors ${type === 'death-anniversary' ? 'bg-gray-600 border-gray-600 text-white' : 'border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}>
@@ -406,13 +396,13 @@ function CreateReminderPanel({ person, treeId: _treeId, onSave, onClose }: {
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('reminders.remindMe')}</label>
           {(['same-day', '1-day', '3-days', '7-days'] as const).map(timingOpt => (
-            <button key={timingOpt} onClick={() => setTiming(timingOpt)} className={`w-full text-left px-4 py-3 rounded-xl mb-1 text-sm transition-colors ${timing === timingOpt ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}>
+            <button key={timingOpt} onClick={() => setTiming(timingOpt)} className={`w-full text-left px-4 py-3 rounded-xl mb-1 text-sm transition-colors ${timing === timingOpt ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 font-medium' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}>
               {timingOpt === 'same-day' ? t('reminders.onTheDay') : timingOpt === '1-day' ? t('reminders.oneDayBefore') : timingOpt === '3-days' ? t('reminders.threeDaysBefore') : t('reminders.sevenDaysBefore')}
             </button>
           ))}
         </div>
 
-        <button onClick={() => onSave(type, timing)} className="w-full py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 transition-colors">
+        <button onClick={() => onSave(type, timing)} className="w-full py-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600 transition-colors">
           {t('reminders.saveReminder')}
         </button>
       </div>

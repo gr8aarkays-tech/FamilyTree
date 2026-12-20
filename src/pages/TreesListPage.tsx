@@ -21,7 +21,7 @@ export default function TreesListPage() {
           </div>
           <button
             onClick={() => navigate('/trees/new')}
-            className="flex items-center gap-1.5 bg-blue-500 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-blue-600 transition-colors"
+            className="flex items-center gap-1.5 bg-brand-500 text-white px-3 py-2 rounded-xl text-sm font-medium hover:bg-brand-600 transition-colors"
           >
             {t('nav.newTree')}
           </button>
@@ -33,7 +33,7 @@ export default function TreesListPage() {
           <div className="text-center py-16">
             <div className="text-5xl mb-3">🌳</div>
             <p className="text-gray-500 dark:text-gray-400">{t('trees.noTreesYet')}</p>
-            <button onClick={() => navigate('/trees/new')} className="mt-4 px-6 py-3 bg-blue-500 text-white rounded-xl font-medium hover:bg-blue-600 transition-colors">
+            <button onClick={() => navigate('/trees/new')} className="mt-4 px-6 py-3 bg-brand-500 text-white rounded-xl font-medium hover:bg-brand-600 transition-colors">
               {t('trees.createFirstTree')}
             </button>
           </div>
@@ -55,7 +55,7 @@ export default function TreesListPage() {
                     <div className="flex items-center gap-2">
                       <h3 className="font-semibold text-gray-800 dark:text-white truncate">{tree.name}</h3>
                       {showRole && myRole && (
-                        <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300">
+                        <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-300">
                           {roleLabel}
                         </span>
                       )}

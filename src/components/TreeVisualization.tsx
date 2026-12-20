@@ -7,35 +7,18 @@ import type { LayoutNode } from '../services/treeLayout';
 import { useSettings } from '../contexts/SettingsContext';
 import { svgElementToPng, downloadDataUrl, pngDataUrlToPdf } from '../services/treeExport';
 
-/* ─── Gender icon helpers ────────────────────────────────────── */
-/** SVG symbol for the gender icon embedded inside the avatar circle */
-function GenderSymbol({ gender, cx, cy }: { gender: string; cx: number; cy: number }) {
-  if (gender === 'male') {
-    // ♂ Mars symbol
-    return (
-      <g transform={`translate(${cx}, ${cy})`}>
-        <circle r={5.5} fill="none" stroke="white" strokeWidth={1.5} />
-        <line x1={3.8} y1={-3.8} x2={7} y2={-7} stroke="white" strokeWidth={1.5} />
-        <line x1={4.5} y1={-7} x2={7} y2={-7} stroke="white" strokeWidth={1.5} />
-        <line x1={7} y1={-7} x2={7} y2={-4.5} stroke="white" strokeWidth={1.5} />
-      </g>
-    );
-  }
-  if (gender === 'female') {
-    // ♀ Venus symbol
-    return (
-      <g transform={`translate(${cx}, ${cy})`}>
-        <circle r={5.5} fill="none" stroke="white" strokeWidth={1.5} />
-        <line x1={0} y1={5.5} x2={0} y2={9} stroke="white" strokeWidth={1.5} />
-        <line x1={-3} y1={7} x2={3} y2={7} stroke="white" strokeWidth={1.5} />
-      </g>
-    );
-  }
-  // other / unknown
-  return (
-    <text x={cx} y={cy + 4} textAnchor="middle" fill="white" fontSize={10} fontWeight="bold">?</text>
-  );
-}
+/* ─── Generation rail ────────────────────────────────────────── */
+/** Layouts that arrange generations as rows (rail on the left) or columns (rail on top). */
+const ROW_MODES = ['classic', 'compact', 'ancestor', 'descendant', 'relationship'];
+const RAIL_LEFT = 52;      // width reserved for the left GEN rail
+const RAIL_TOP = 30;       // height reserved for the top GEN rail (horizontal layout)
+const BOTTOM_RESERVE = 84; // keeps the tree clear of the floating buttons
+const LEGEND_TOP = 40;     // height reserved for the gender legend at the top
+const pillBtn =
+  'h-10 px-4 rounded-full shadow-md border text-sm font-semibold flex items-center gap-1.5 active:scale-95 transition disabled:opacity-50';
+
+const ctrlBtn =
+  'w-10 h-10 rounded-full bg-white/90 dark:bg-gray-700 shadow-sm border border-brand-100 dark:border-gray-600 flex items-center justify-center text-brand-800 dark:text-gray-200 hover:bg-white active:scale-95 transition disabled:opacity-50';
 
 /* ─── Types ──────────────────────────────────────────────────── */
 interface TreeVisualizationProps {
@@ -45,6 +28,8 @@ interface TreeVisualizationProps {
   selectedPersonId?: string;
   exportName?: string;
   onPersonClick: (personId: string) => void;
+  /** When set, an "Add person" pill is shown in the floating button row. */
+  onAddPerson?: () => void;
 }
 
 /* ─── Edge routing ──────────────────────────────────────────── */
@@ -101,9 +86,9 @@ function PersonCardGroup({ node, isAnchor, isSelected, gColor, relMeta, onClick 
   const opacity = p.isDeceased ? 0.55 : 1;
   const initials = `${p.firstName[0] ?? ''}${p.lastName[0] ?? ''}`.toUpperCase();
 
-  // Card border: selected → blue; anchor → amber; otherwise relation color or gender color
+  // Card border: selected → brand green; anchor → amber; otherwise relation color or gender color
   const cardStroke = isSelected
-    ? '#3b82f6'
+    ? '#2e7d32'
     : isAnchor
     ? '#f59e0b'
     : relMeta.badgeBorder || gColor;
@@ -127,20 +112,20 @@ function PersonCardGroup({ node, isAnchor, isSelected, gColor, relMeta, onClick 
     >
       {/* ── Card shadow (fake with slightly offset rect) ─── */}
       <rect
-        x={3} y={3}
+        x={2} y={4}
         width={NODE_W} height={NODE_H}
-        rx={12} ry={12}
-        fill="rgba(0,0,0,0.08)"
+        rx={14} ry={14}
+        fill="rgba(70,55,20,0.10)"
       />
 
       {/* ── Card body ─── */}
       <rect
         width={NODE_W} height={NODE_H}
-        rx={12} ry={12}
-        fill="white"
+        rx={14} ry={14}
+        fill="#fffdf8"
         stroke={cardStroke}
         strokeWidth={cardStrokeW}
-        filter={isSelected ? 'drop-shadow(0 0 8px #3b82f680)' : undefined}
+        filter={isSelected ? 'drop-shadow(0 0 8px #2e7d3299)' : undefined}
       />
 
       {/* ── Top color bar ─── */}
@@ -180,13 +165,6 @@ function PersonCardGroup({ node, isAnchor, isSelected, gColor, relMeta, onClick 
       >
         {initials}
       </text>
-
-      {/* ── Gender symbol (bottom-right of avatar) ─── */}
-      <GenderSymbol
-        gender={p.gender}
-        cx={NODE_W / 2 + 14}
-        cy={54}
-      />
 
       {/* ── Full name ─── */}
       <text
@@ -263,6 +241,7 @@ export function TreeVisualization({
   selectedPersonId,
   exportName,
   onPersonClick,
+  onAddPerson,
 }: TreeVisualizationProps) {
   const { settings } = useSettings();
   const { t } = useTranslation();
@@ -310,19 +289,33 @@ export function TreeVisualization({
     return () => ro.disconnect();
   }, [container]);
 
-  /** Scale + translate that centres all content inside the canvas. */
+  /* Which generation rail (if any) this layout supports */
+  const railSide: 'left' | 'top' | null =
+    ROW_MODES.includes(settings.treeViewMode) ? 'left' : settings.treeViewMode === 'horizontal' ? 'top' : null;
+  const inset = {
+    left: railSide === 'left' ? RAIL_LEFT : 0,
+    top: LEGEND_TOP + (railSide === 'top' ? RAIL_TOP : 0),
+    bottom: BOTTOM_RESERVE,
+  };
+  /** Centre of the area not covered by the rail, legend and floating buttons. */
+  const viewCx = inset.left + (size.w - inset.left) / 2;
+  const viewCy = inset.top + (size.h - inset.top - inset.bottom) / 2;
+
+  /** Scale + translate that centres all content inside the usable canvas area. */
   const computeFit = useCallback(() => {
     if (!contentBox || size.w === 0 || size.h === 0) return null;
-    const PAD = 40;
+    const PAD = 24;
     const cw = contentBox.maxX - contentBox.minX;
     const ch = contentBox.maxY - contentBox.minY;
-    const scale = Math.max(0.05, Math.min(1, (size.w - PAD * 2) / cw, (size.h - PAD * 2) / ch));
+    const availW = size.w - inset.left;
+    const availH = size.h - inset.top - inset.bottom;
+    const scale = Math.max(0.05, Math.min(1, (availW - PAD * 2) / cw, (availH - PAD * 2) / ch));
     return {
       scale,
-      x: size.w / 2 - ((contentBox.minX + contentBox.maxX) / 2) * scale,
-      y: size.h / 2 - ((contentBox.minY + contentBox.maxY) / 2) * scale,
+      x: viewCx - ((contentBox.minX + contentBox.maxX) / 2) * scale,
+      y: viewCy - ((contentBox.minY + contentBox.maxY) / 2) * scale,
     };
-  }, [contentBox, size]);
+  }, [contentBox, size, inset.left, inset.top, inset.bottom, viewCx, viewCy]);
 
   // Re-centre / re-fit when people are added or removed, the anchor or view mode
   // changes, or the canvas becomes visible (e.g. the side panel closes on mobile).
@@ -339,18 +332,18 @@ export function TreeVisualization({
     setTransform(fit);
   }, [computeFit, size, nodes.length, anchorPersonId, settings.treeViewMode]);
 
-  /** Zoom keeping the centre of the canvas fixed. */
+  /** Zoom keeping the centre of the usable area fixed. */
   const zoomBy = useCallback((factor: number) => {
     setTransform(prev => {
       const scale = Math.max(0.05, Math.min(3, prev.scale * factor));
       const ratio = scale / prev.scale;
       return {
         scale,
-        x: size.w / 2 - (size.w / 2 - prev.x) * ratio,
-        y: size.h / 2 - (size.h / 2 - prev.y) * ratio,
+        x: viewCx - (viewCx - prev.x) * ratio,
+        y: viewCy - (viewCy - prev.y) * ratio,
       };
     });
-  }, [size]);
+  }, [viewCx, viewCy]);
 
   /* ── Zoom & pan handlers ── */
   const handleWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
@@ -411,6 +404,16 @@ export function TreeVisualization({
   const fitToScreen = () => {
     const fit = computeFit();
     if (fit) setTransform(fit);
+  };
+  /** Pan so the anchor ("Me") card is centred, keeping the current zoom. */
+  const centerOnMe = () => {
+    const me = nodes.find(n => n.person.id === anchorPersonId);
+    if (!me) return;
+    setTransform(prev => ({
+      scale: prev.scale,
+      x: viewCx - (me.x + NODE_W / 2) * prev.scale,
+      y: viewCy - (me.y + NODE_H / 2) * prev.scale,
+    }));
   };
   const zoomIn = () => zoomBy(1.2);
   const zoomOut = () => zoomBy(1 / 1.2);
@@ -481,57 +484,129 @@ export function TreeVisualization({
     });
   }
 
-  return (
-    <div ref={setContainer} className="relative flex-1 overflow-hidden bg-slate-50 dark:bg-gray-900 tree-canvas">
+  /* Generation labels: one per distinct level, positioned from the layout */
+  const genLabels = (() => {
+    if (!railSide) return [] as { key: number; n: number; pos: number }[];
+    const byLevel = new Map<number, number>();
+    for (const n of nodes) {
+      const v = railSide === 'left' ? n.y + NODE_H / 2 : n.x + NODE_W / 2;
+      const prev = byLevel.get(n.level);
+      if (prev === undefined || v < prev) byLevel.set(n.level, v);
+    }
+    return [...byLevel.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([lvl, v], i) => ({
+        key: lvl,
+        n: i + 1,
+        pos: railSide === 'left' ? transform.y + v * transform.scale : transform.x + v * transform.scale,
+      }));
+  })();
 
-      {/* ── Zoom controls ── */}
-      <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-        <button
-          onClick={zoomIn}
-          className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-xl font-bold"
-          aria-label={t('treeView.zoomIn')}
-        >+</button>
-        <button
-          onClick={zoomOut}
-          className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-xl font-bold"
-          aria-label={t('treeView.zoomOut')}
-        >−</button>
-        <button
-          onClick={fitToScreen}
-          className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-sm font-bold"
-          aria-label={t('treeView.fitToScreen')}
-        >⊡</button>
+  return (
+    <div ref={setContainer} className="relative flex-1 overflow-hidden bg-paper dark:bg-gray-900 tree-canvas">
+
+      {/* ── Generation rail ── */}
+      {railSide === 'left' && (
+        <div
+          className="absolute left-0 bottom-0 z-[5] pointer-events-none overflow-hidden border-r border-paper-dark dark:border-gray-700 bg-paper-dark/50 dark:bg-gray-800/60"
+          style={{ width: RAIL_LEFT, top: LEGEND_TOP }}
+          aria-hidden="true"
+        >
+          {genLabels.map(g => (
+            <span
+              key={g.key}
+              className="absolute left-0 right-0 text-center text-[10px] font-bold tracking-wide text-brand-700 dark:text-brand-200 whitespace-nowrap"
+              style={{ top: g.pos - LEGEND_TOP - 7 }}
+            >
+              {t('treeView.gen')} {g.n}
+            </span>
+          ))}
+        </div>
+      )}
+      {railSide === 'top' && (
+        <div
+          className="absolute left-0 right-0 z-[5] pointer-events-none overflow-hidden border-b border-paper-dark dark:border-gray-700 bg-paper-dark/50 dark:bg-gray-800/60"
+          style={{ top: LEGEND_TOP, height: RAIL_TOP }}
+          aria-hidden="true"
+        >
+          {genLabels.map(g => (
+            <span
+              key={g.key}
+              className="absolute text-[10px] font-bold tracking-wide text-brand-700 dark:text-brand-200 whitespace-nowrap -translate-x-1/2 leading-[30px]"
+              style={{ left: g.pos }}
+            >
+              {t('treeView.gen')} {g.n}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* ── Gender legend ── */}
+      <div
+        className="absolute top-2 left-3 z-10 flex items-center gap-1.5 px-2 py-1 rounded-full bg-white/90 dark:bg-gray-800/90 border border-paper-dark dark:border-gray-700 shadow-sm"
+        style={{ height: 28 }}
+      >
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 dark:text-blue-300">
+          <span className="text-blue-600 font-bold text-sm">♂</span> {t('person.male')}
+        </span>
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-pink-700 dark:text-pink-300">
+          <span className="text-pink-500 font-bold text-sm">♀</span> {t('person.female')}
+        </span>
+      </div>
+
+      {/* ── Zoom / export controls ── */}
+      <div className="absolute top-2 right-3 z-10 flex flex-col gap-2">
+        <button onClick={zoomIn} className={`${ctrlBtn} text-xl font-bold`} aria-label={t('treeView.zoomIn')}>+</button>
+        <button onClick={zoomOut} className={`${ctrlBtn} text-xl font-bold`} aria-label={t('treeView.zoomOut')}>−</button>
         <button
           onClick={() => handleExport('png')}
           disabled={exporting || !contentBox}
-          className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-base disabled:opacity-50"
+          className={`${ctrlBtn} text-base`}
           aria-label={t('treeView.exportPng')}
           title={t('treeView.exportPng')}
         >🖼️</button>
         <button
           onClick={() => handleExport('pdf')}
           disabled={exporting || !contentBox}
-          className="w-9 h-9 rounded-lg bg-white dark:bg-gray-700 shadow border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 text-base disabled:opacity-50"
+          className={`${ctrlBtn} text-base`}
           aria-label={t('treeView.exportPdf')}
           title={t('treeView.exportPdf')}
         >{exporting ? '…' : '📄'}</button>
       </div>
 
       {exportError && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-700 text-xs text-red-600 dark:text-red-300 shadow">
+        <div className="absolute top-12 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-700 text-xs text-red-600 dark:text-red-300 shadow">
           {exportError}
         </div>
       )}
 
-      {/* ── Gender legend ── */}
-      <div className="absolute bottom-4 left-4 z-10 flex gap-2 p-2 rounded-xl bg-white/90 dark:bg-gray-800/90 backdrop-blur border border-gray-200 dark:border-gray-700 shadow-sm">
-        <span className="text-[11px] font-semibold text-gray-500 self-center mr-1">{t('treeView.genderLegend')}</span>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-blue-50 border-blue-300 text-blue-700">
-          <span className="text-blue-600 font-bold text-sm">♂</span> {t('person.male')}
-        </span>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border bg-pink-50 border-pink-300 text-pink-700">
-          <span className="text-pink-500 font-bold text-sm">♀</span> {t('person.female')}
-        </span>
+      {/* ── Floating action pills ── */}
+      <div className="absolute bottom-4 left-0 right-0 z-10 flex justify-center gap-2 px-3 pointer-events-none">
+        {anchorPersonId && (
+          <button
+            onClick={centerOnMe}
+            className={`${pillBtn} pointer-events-auto bg-white dark:bg-gray-700 border-brand-100 dark:border-gray-600 text-brand-800 dark:text-gray-100`}
+            aria-label={t('treeView.meBtn')}
+          >
+            <span aria-hidden="true">◎</span> {t('treeView.meBtn')}
+          </button>
+        )}
+        <button
+          onClick={fitToScreen}
+          className={`${pillBtn} pointer-events-auto bg-white dark:bg-gray-700 border-brand-100 dark:border-gray-600 text-brand-800 dark:text-gray-100`}
+          aria-label={t('treeView.fitToScreen')}
+        >
+          <span aria-hidden="true">⊡</span> {t('treeView.fitAll')}
+        </button>
+        {onAddPerson && (
+          <button
+            onClick={onAddPerson}
+            className={`${pillBtn} pointer-events-auto bg-lime-accent border-lime-accent text-brand-900`}
+            aria-label={t('treeView.addPerson')}
+          >
+            <span aria-hidden="true" className="text-lg leading-none">+</span> {t('treeView.addPerson')}
+          </button>
+        )}
       </div>
 
       <svg
@@ -591,7 +666,7 @@ export function TreeVisualization({
               key={`edge-${i}`}
               d={e.path}
               fill="none"
-              stroke={e.type === 'spouse' ? '#f59e0b' : '#9ca3af'}
+              stroke={e.type === 'spouse' ? '#d4a43a' : '#b3a98f'}
               strokeWidth={e.type === 'spouse' ? 2 : 1.8}
               strokeDasharray={e.type === 'spouse' ? '6,3' : undefined}
               strokeLinecap="round"

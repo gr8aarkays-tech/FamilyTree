@@ -92,7 +92,7 @@ export function AddRelativeWizard({
     onLinkExisting(existingId, rel);
   }
 
-  const inputClass = 'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
+  const inputClass = 'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
   const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
 
   return (
@@ -101,7 +101,7 @@ export function AddRelativeWizard({
       <div className="flex items-center gap-1 text-xs text-gray-400">
         {['choose-relation', step === 'select-existing' ? 'select-existing' : 'add-new'].map((s, i) => (
           <Fragment key={s}>
-            <span className={step === s ? 'text-blue-500 font-medium' : ''}>{i + 1}</span>
+            <span className={step === s ? 'text-brand-500 font-medium' : ''}>{i + 1}</span>
             {i < 1 && <span>›</span>}
           </Fragment>
         ))}
@@ -130,8 +130,8 @@ export function AddRelativeWizard({
                     disabled
                       ? 'border-gray-100 dark:border-gray-700 text-gray-300 dark:text-gray-600 cursor-not-allowed'
                       : selectedRel?.id === opt.id
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                      : 'border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-blue-900/10'
+                      ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400'
+                      : 'border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-brand-300 hover:bg-brand-50/50 dark:hover:bg-brand-900/10'
                   }`}
                 >
                   {t(opt.labelKey)}
@@ -153,7 +153,7 @@ export function AddRelativeWizard({
                 <button
                   type="button"
                   onClick={() => setStep('add-new')}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 text-sm transition-colors"
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600 text-sm transition-colors"
                 >
                   {t('wizard.addNewPerson')}
                 </button>
@@ -193,7 +193,7 @@ export function AddRelativeWizard({
             <button
               onClick={handleLinkExisting}
               disabled={!existingId}
-              className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 disabled:opacity-50 transition-colors"
+              className="flex-1 py-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600 disabled:opacity-50 transition-colors"
             >
               {t('wizard.link')}
             </button>
@@ -235,7 +235,7 @@ export function AddRelativeWizard({
             <button
               onClick={handleSaveNew}
               disabled={!firstName.trim()}
-              className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 disabled:opacity-50 transition-colors"
+              className="flex-1 py-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600 disabled:opacity-50 transition-colors"
             >
               {t('person.addPerson')}
             </button>

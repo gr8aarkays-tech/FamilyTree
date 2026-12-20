@@ -72,7 +72,7 @@ export function PersonCard({
       className={[
         'relative rounded-xl border-2 transition-all duration-150 cursor-pointer select-none',
         compact ? 'p-2 min-w-[90px] max-w-[120px]' : 'p-3 min-w-[120px] max-w-[160px]',
-        isSelected ? 'ring-2 ring-offset-2 ring-blue-500' : '',
+        isSelected ? 'ring-2 ring-offset-2 ring-brand-500' : '',
         isAnchor ? 'ring-2 ring-offset-2 ring-yellow-400' : '',
         'hover:shadow-lg dark:hover:shadow-gray-900',
         'dark:bg-gray-800 bg-white',

@@ -90,7 +90,7 @@ export function ShareDialog({
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder={t('share.emailPlaceholder')}
-                  className="flex-1 min-w-0 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 min-w-0 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 <select
                   value={role}
@@ -103,7 +103,7 @@ export function ShareDialog({
                 <button
                   onClick={handleInvite}
                   disabled={busy || !user}
-                  className="shrink-0 px-3 py-2 rounded-xl bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 disabled:opacity-50"
+                  className="shrink-0 px-3 py-2 rounded-xl bg-brand-500 text-white text-sm font-medium hover:bg-brand-600 disabled:opacity-50"
                 >
                   {busy ? '…' : t('share.invite')}
                 </button>
@@ -119,7 +119,7 @@ export function ShareDialog({
               const isYou = Boolean(user) && (m.userId === user!.id || m.email.toLowerCase() === user!.email.toLowerCase());
               return (
                 <li key={m.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-xs font-bold text-blue-600 dark:text-blue-300 overflow-hidden shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900 flex items-center justify-center text-xs font-bold text-brand-600 dark:text-brand-300 overflow-hidden shrink-0">
                     {m.picture
                       ? <img src={m.picture} alt="" className="w-full h-full object-cover" />
                       : m.email[0]?.toUpperCase()}

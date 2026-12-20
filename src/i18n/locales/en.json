@@ -89,6 +89,11 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fitToScreen": "Fit to screen",
+    "gen": "GEN",
+    "meBtn": "Me",
+    "fitAll": "Fit all",
+    "peopleCount": "{{count}} people",
+
     "exportPng": "Export as image (PNG)",
     "exportPdf": "Export as PDF",
     "exportFailed": "Export failed. Please try again.",

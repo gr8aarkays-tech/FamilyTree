@@ -58,7 +58,7 @@ export function InstallBanner() {
         <button onClick={handleDismiss} className="flex-1 py-2.5 rounded-xl text-sm border border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
           {t('pwa.notNow')}
         </button>
-        <button onClick={handleInstall} className="flex-1 py-2.5 rounded-xl text-sm bg-blue-500 text-white font-medium hover:bg-blue-600 transition-colors">
+        <button onClick={handleInstall} className="flex-1 py-2.5 rounded-xl text-sm bg-brand-500 text-white font-medium hover:bg-brand-600 transition-colors">
           {t('pwa.install')}
         </button>
       </div>

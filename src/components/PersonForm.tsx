@@ -92,7 +92,7 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
     reader.readAsDataURL(file);
   }
 
-  const inputClass = 'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500';
+  const inputClass = 'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
   const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
   const errorClass = 'text-xs text-red-500 mt-0.5';
 
@@ -205,7 +205,7 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
         <button type="button" onClick={onCancel} className="flex-1 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-medium hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
           {t('common.cancel')}
         </button>
-        <button type="submit" className="flex-1 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600 transition-colors">
+        <button type="submit" className="flex-1 py-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600 transition-colors">
           {initial?.id ? t('person.saveChanges') : t('person.addPerson')}
         </button>
       </div>

@@ -77,7 +77,7 @@ export default function SharedTreePage() {
             </p>
             <button
               onClick={() => signIn().catch(e => setError(e instanceof Error ? e.message : 'Sign-in failed'))}
-              className="px-5 py-3 rounded-xl bg-blue-500 text-white font-medium hover:bg-blue-600"
+              className="px-5 py-3 rounded-xl bg-brand-500 text-white font-medium hover:bg-brand-600"
             >
               {t('sharedTree.signInWithGoogle')}
             </button>
@@ -86,7 +86,7 @@ export default function SharedTreePage() {
         ) : status === 'error' ? (
           <>
             <p className="text-sm text-red-500">{error}</p>
-            <button onClick={() => navigate('/')} className="text-sm text-blue-500 font-medium hover:underline">
+            <button onClick={() => navigate('/')} className="text-sm text-brand-500 font-medium hover:underline">
               {t('sharedTree.backToHome')}
             </button>
           </>

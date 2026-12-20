@@ -18,7 +18,7 @@ export function AppLayout() {
   ];
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 bg-gray-50 dark:bg-gray-900 overflow-hidden">
+    <div className="flex flex-col flex-1 min-h-0 bg-paper dark:bg-gray-900 overflow-hidden">
       {/* Online/Offline indicator */}
       <OnlineStatus />
 
@@ -39,7 +39,7 @@ export function AppLayout() {
                 className={({ isActive }) =>
                   `flex-1 flex flex-col items-center justify-center py-2 gap-0.5 transition-colors ${
                     isActive
-                      ? 'text-blue-500'
+                      ? 'text-brand-500'
                       : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400'
                   }`
                 }
@@ -68,7 +68,7 @@ export function AppLayout() {
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                      ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400'
                       : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
                   }`
                 }
@@ -131,7 +131,7 @@ function AccountBox() {
       {user.picture ? (
         <img src={user.picture} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
       ) : (
-        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-xs font-bold text-blue-600 dark:text-blue-300 shrink-0">
+        <div className="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900 flex items-center justify-center text-xs font-bold text-brand-600 dark:text-brand-300 shrink-0">
           {user.email[0]?.toUpperCase()}
         </div>
       )}

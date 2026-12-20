@@ -80,7 +80,7 @@ export default function RemindersPage() {
                     {/* Toggle */}
                     <button
                       onClick={() => updateReminder({ ...rem, enabled: !rem.enabled })}
-                      className={`relative w-9 h-5 rounded-full transition-colors ${rem.enabled ? 'bg-blue-500' : 'bg-gray-200 dark:bg-gray-600'}`}
+                      className={`relative w-9 h-5 rounded-full transition-colors ${rem.enabled ? 'bg-brand-500' : 'bg-gray-200 dark:bg-gray-600'}`}
                       role="switch"
                       aria-checked={rem.enabled}
                       aria-label={rem.enabled ? t('reminders.disableReminder') : t('reminders.enableReminder')}

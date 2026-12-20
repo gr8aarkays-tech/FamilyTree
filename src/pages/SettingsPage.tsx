@@ -181,7 +181,7 @@ export default function SettingsPage() {
                 {user.picture ? (
                   <img src={user.picture} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
                 ) : (
-                  <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-sm font-bold text-blue-600 dark:text-blue-300 shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-brand-100 dark:bg-brand-900 flex items-center justify-center text-sm font-bold text-brand-600 dark:text-brand-300 shrink-0">
                     {user.email[0]?.toUpperCase()}
                   </div>
                 )}
@@ -201,7 +201,7 @@ export default function SettingsPage() {
               <button
                 onClick={handleAuthSignIn}
                 disabled={authBusy}
-                className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50 shrink-0"
+                className="text-sm text-brand-500 font-medium hover:underline disabled:opacity-50 shrink-0"
               >
                 {authBusy ? t('nav.signingIn') : t('nav.signIn')}
               </button>
@@ -287,7 +287,7 @@ export default function SettingsPage() {
               <p className={labelClass}>{t('settings.browserNotifications')}</p>
               <p className={subLabelClass}>{t('settings.browserNotificationsSub')}</p>
             </div>
-            <button onClick={handleEnableNotifications} className="text-sm text-blue-500 font-medium hover:underline">
+            <button onClick={handleEnableNotifications} className="text-sm text-brand-500 font-medium hover:underline">
               {t('settings.enable')}
             </button>
           </div>
@@ -300,7 +300,7 @@ export default function SettingsPage() {
               <p className={labelClass}>{t('settings.exportBackup')}</p>
               <p className={subLabelClass}>{t('settings.exportBackupSub')}</p>
             </div>
-            <button onClick={handleExport} className="text-sm text-blue-500 font-medium hover:underline">
+            <button onClick={handleExport} className="text-sm text-brand-500 font-medium hover:underline">
               {exportSuccess ? t('settings.exported') : t('common.export')}
             </button>
           </div>
@@ -309,7 +309,7 @@ export default function SettingsPage() {
               <p className={labelClass}>{t('settings.importBackup')}</p>
               <p className={subLabelClass}>{t('settings.importBackupSub')}</p>
             </div>
-            <label className="text-sm text-blue-500 font-medium hover:underline cursor-pointer">
+            <label className="text-sm text-brand-500 font-medium hover:underline cursor-pointer">
               {t('common.import')}
               <input type="file" accept=".json" className="hidden" onChange={handleImport} />
             </label>
@@ -346,7 +346,7 @@ export default function SettingsPage() {
                   <button
                     onClick={handleDriveConnect}
                     disabled={driveBusy !== ''}
-                    className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
+                    className="text-sm text-brand-500 font-medium hover:underline disabled:opacity-50"
                   >
                     {driveBusy === 'connect' ? t('settings.connecting') : t('settings.connect')}
                   </button>
@@ -361,7 +361,7 @@ export default function SettingsPage() {
                 <button
                   onClick={handleDriveBackup}
                   disabled={driveBusy !== ''}
-                  className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
+                  className="text-sm text-brand-500 font-medium hover:underline disabled:opacity-50"
                 >
                   {driveBusy === 'backup' ? t('settings.backingUp') : t('settings.backUp')}
                 </button>
@@ -375,7 +375,7 @@ export default function SettingsPage() {
                 <button
                   onClick={handleDriveRestore}
                   disabled={driveBusy !== ''}
-                  className="text-sm text-blue-500 font-medium hover:underline disabled:opacity-50"
+                  className="text-sm text-brand-500 font-medium hover:underline disabled:opacity-50"
                 >
                   {driveBusy === 'restore' ? t('settings.restoring') : t('settings.restore')}
                 </button>
@@ -436,7 +436,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
   return (
     <button
       onClick={() => onChange(!value)}
-      className={`relative w-11 h-6 rounded-full transition-colors ${value ? 'bg-blue-500' : 'bg-gray-200 dark:bg-gray-600'}`}
+      className={`relative w-11 h-6 rounded-full transition-colors ${value ? 'bg-brand-500' : 'bg-gray-200 dark:bg-gray-600'}`}
       role="switch"
       aria-checked={value}
     >

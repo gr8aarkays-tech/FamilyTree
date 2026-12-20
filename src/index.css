@@ -1,8 +1,25 @@
 @import "tailwindcss";
 
+/* Brand palette, taken from the app icon (deep green + fresh leaf lime) */
+@theme {
+  --color-brand-50:  #f1f8ef;
+  --color-brand-100: #dff0db;
+  --color-brand-200: #bfe1b8;
+  --color-brand-300: #8fcb85;
+  --color-brand-400: #5cae52;
+  --color-brand-500: #2e7d32;
+  --color-brand-600: #256b2a;
+  --color-brand-700: #1c5521;
+  --color-brand-800: #14401a;
+  --color-brand-900: #0d2c12;
+  --color-lime-accent: #d4ee9f;
+  --color-paper: #faf7ee;
+  --color-paper-dark: #efe9d8;
+}
+
 :root {
-  --color-primary: #3b82f6;
-  --color-primary-dark: #1d4ed8;
+  --color-primary: #2e7d32;
+  --color-primary-dark: #1c5521;
   --color-male: #3b82f6;
   --color-female: #ec4899;
   --color-neutral: #6b7280;

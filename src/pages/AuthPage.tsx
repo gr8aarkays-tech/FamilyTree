@@ -25,7 +25,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
   const [error, setError] = useState('');
   const [resetSent, setResetSent] = useState(false);
 
-  const inputClass = 'w-full rounded-2xl border-2 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-4 text-base focus:outline-none focus:border-blue-400';
+  const inputClass = 'w-full rounded-2xl border-2 border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-4 text-base focus:outline-none focus:border-brand-400';
 
   function friendlyError(e: unknown): string {
     const msg = e instanceof Error ? e.message : String(e);
@@ -102,7 +102,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-full overflow-y-auto relative">
+    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-brand-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-full overflow-y-auto relative">
       {/* Top right language switch */}
       <div className="absolute top-4 right-4 z-10">
         <LanguageSelector variant="compact" />
@@ -200,7 +200,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-4 rounded-2xl bg-blue-500 text-white font-semibold text-base hover:bg-blue-600 transition-colors disabled:opacity-50 shadow-md"
+              className="w-full py-4 rounded-2xl bg-brand-500 text-white font-semibold text-base hover:bg-brand-600 transition-colors disabled:opacity-50 shadow-md"
             >
               {busy ? '…' : mode === 'login' ? t('auth.signIn') : mode === 'register' ? t('auth.createAccountBtn') : t('auth.sendResetEmail')}
             </button>
@@ -211,7 +211,7 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
         <div className="space-y-2 text-center">
           {mode === 'login' && (
             <>
-              <button onClick={() => { setMode('register'); setError(''); }} className="text-sm text-blue-500 font-medium hover:underline block w-full">
+              <button onClick={() => { setMode('register'); setError(''); }} className="text-sm text-brand-500 font-medium hover:underline block w-full">
                 {t('auth.noAccountRegister')}
               </button>
               <button onClick={() => { setMode('reset'); setError(''); }} className="text-sm text-gray-400 hover:underline block w-full">
@@ -220,12 +220,12 @@ export default function AuthPage({ onSuccess, onSkip }: AuthPageProps) {
             </>
           )}
           {mode === 'register' && (
-            <button onClick={() => { setMode('login'); setError(''); }} className="text-sm text-blue-500 font-medium hover:underline block w-full">
+            <button onClick={() => { setMode('login'); setError(''); }} className="text-sm text-brand-500 font-medium hover:underline block w-full">
               {t('auth.haveAccountSignIn')}
             </button>
           )}
           {mode === 'reset' && (
-            <button onClick={() => { setMode('login'); setError(''); setResetSent(false); }} className="text-sm text-blue-500 font-medium hover:underline block w-full">
+            <button onClick={() => { setMode('login'); setError(''); setResetSent(false); }} className="text-sm text-brand-500 font-medium hover:underline block w-full">
               {t('auth.backToSignIn')}
             </button>
           )}
