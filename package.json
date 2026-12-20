@@ -9,9 +9,14 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "android:sync": "cross-env NATIVE_BUILD=1 npm run build && cap sync android",
+    "android:aab": "npm run android:sync && cd android && gradlew.bat bundleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
     "@tailwindcss/vite": "^4.3.3",
     "firebase": "^13.5.1",
     "html2canvas": "^1.4.1",
@@ -27,12 +32,16 @@
     "workbox-window": "^7.4.1"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "cross-env": "^10.1.0",
     "oxlint": "^1.81.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.1.2"

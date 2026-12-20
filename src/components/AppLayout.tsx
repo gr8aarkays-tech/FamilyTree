@@ -18,7 +18,7 @@ export function AppLayout() {
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-900 overflow-hidden">
+    <div className="flex flex-col flex-1 min-h-0 bg-gray-50 dark:bg-gray-900 overflow-hidden">
       {/* Online/Offline indicator */}
       <OnlineStatus />
 

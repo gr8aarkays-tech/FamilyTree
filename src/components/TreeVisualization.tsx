@@ -269,6 +269,9 @@ export function TreeVisualization({
   const svgRef = useRef<SVGSVGElement>(null);
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
   const [isPanning, setIsPanning] = useState(false);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const fitKey = useRef('');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const panStart = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
@@ -297,17 +300,63 @@ export function TreeVisualization({
     return { minX, minY, maxX, maxY };
   }, [nodes, couples]);
 
-  // Re-center when anchor or view mode changes
+  /* Track the canvas size so the tree can be centred in the visible area */
   useEffect(() => {
-    setTransform({ x: 0, y: 0, scale: 1 });
-  }, [anchorPersonId, settings.treeViewMode]);
+    if (!container) return;
+    const update = () => setSize({ w: container.clientWidth, h: container.clientHeight });
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [container]);
+
+  /** Scale + translate that centres all content inside the canvas. */
+  const computeFit = useCallback(() => {
+    if (!contentBox || size.w === 0 || size.h === 0) return null;
+    const PAD = 40;
+    const cw = contentBox.maxX - contentBox.minX;
+    const ch = contentBox.maxY - contentBox.minY;
+    const scale = Math.max(0.05, Math.min(1, (size.w - PAD * 2) / cw, (size.h - PAD * 2) / ch));
+    return {
+      scale,
+      x: size.w / 2 - ((contentBox.minX + contentBox.maxX) / 2) * scale,
+      y: size.h / 2 - ((contentBox.minY + contentBox.maxY) / 2) * scale,
+    };
+  }, [contentBox, size]);
+
+  // Re-centre / re-fit when people are added or removed, the anchor or view mode
+  // changes, or the canvas becomes visible (e.g. the side panel closes on mobile).
+  useEffect(() => {
+    if (size.w === 0 || size.h === 0) {
+      fitKey.current = '';
+      return;
+    }
+    const key = `${anchorPersonId ?? ''}|${settings.treeViewMode}|${nodes.length}`;
+    if (key === fitKey.current) return;
+    const fit = computeFit();
+    if (!fit) return;
+    fitKey.current = key;
+    setTransform(fit);
+  }, [computeFit, size, nodes.length, anchorPersonId, settings.treeViewMode]);
+
+  /** Zoom keeping the centre of the canvas fixed. */
+  const zoomBy = useCallback((factor: number) => {
+    setTransform(prev => {
+      const scale = Math.max(0.05, Math.min(3, prev.scale * factor));
+      const ratio = scale / prev.scale;
+      return {
+        scale,
+        x: size.w / 2 - (size.w / 2 - prev.x) * ratio,
+        y: size.h / 2 - (size.h / 2 - prev.y) * ratio,
+      };
+    });
+  }, [size]);
 
   /* ── Zoom & pan handlers ── */
   const handleWheel = useCallback((e: WheelEvent<SVGSVGElement>) => {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    setTransform(prev => ({ ...prev, scale: Math.max(0.2, Math.min(3, prev.scale * delta)) }));
-  }, []);
+    zoomBy(e.deltaY > 0 ? 0.9 : 1.1);
+  }, [zoomBy]);
 
   const handleMouseDown = (e: MouseEvent<SVGSVGElement>) => {
     setIsPanning(true);
@@ -353,16 +402,18 @@ export function TreeVisualization({
       const dy = e.touches[0].clientY - e.touches[1].clientY;
       const newDist = Math.hypot(dx, dy);
       if (touchStart.current.dist > 0) {
-        const ratio = newDist / touchStart.current.dist;
-        setTransform(prev => ({ ...prev, scale: Math.max(0.2, Math.min(3, prev.scale * ratio)) }));
+        zoomBy(newDist / touchStart.current.dist);
         touchStart.current.dist = newDist;
       }
     }
   };
 
-  const fitToScreen = () => setTransform({ x: 0, y: 0, scale: 1 });
-  const zoomIn = () => setTransform(prev => ({ ...prev, scale: Math.min(3, prev.scale * 1.2) }));
-  const zoomOut = () => setTransform(prev => ({ ...prev, scale: Math.max(0.2, prev.scale / 1.2) }));
+  const fitToScreen = () => {
+    const fit = computeFit();
+    if (fit) setTransform(fit);
+  };
+  const zoomIn = () => zoomBy(1.2);
+  const zoomOut = () => zoomBy(1 / 1.2);
 
   /* ── Export the whole tree to PNG or PDF ── */
   const handleExport = useCallback(async (kind: 'png' | 'pdf') => {
@@ -430,13 +481,8 @@ export function TreeVisualization({
     });
   }
 
-  /* ── Determine viewport offset so the anchor is near centre ── */
-  // We'll put the SVG origin (0,0) at approximately (svgW/2, 300) for standard view
-  const SVG_OFFSET_X = 500;
-  const SVG_OFFSET_Y = 300;
-
   return (
-    <div className="relative flex-1 overflow-hidden bg-slate-50 dark:bg-gray-900 tree-canvas">
+    <div ref={setContainer} className="relative flex-1 overflow-hidden bg-slate-50 dark:bg-gray-900 tree-canvas">
 
       {/* ── Zoom controls ── */}
       <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
@@ -508,7 +554,7 @@ export function TreeVisualization({
           </filter>
         </defs>
 
-        <g data-tree-root="true" transform={`translate(${transform.x + SVG_OFFSET_X}, ${transform.y + SVG_OFFSET_Y}) scale(${transform.scale})`}>
+        <g data-tree-root="true" transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
 
           {/* ── Couple highlight boxes (drawn first, behind everything) ── */}
           {couples.map((c, i) => (

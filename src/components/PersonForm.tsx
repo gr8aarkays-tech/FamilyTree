@@ -26,7 +26,6 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
   function validate(): boolean {
     const e: Record<string, string> = {};
     if (!firstName.trim()) e.firstName = t('person.firstNameRequired');
-    if (!lastName.trim()) e.lastName = t('person.lastNameRequired');
     if (dob && new Date(dob) > new Date()) e.dob = t('person.dobFutureError');
     if (dod && dob && new Date(dod) < new Date(dob)) e.dod = t('person.dodBeforeDobError');
     if (phone && !/^[+\d\s\-().]{7,15}$/.test(phone)) e.phone = t('person.invalidPhone');
@@ -107,9 +106,8 @@ export function PersonForm({ initial, onSave, onCancel }: PersonFormProps) {
           {errors.firstName && <p className={errorClass}>{errors.firstName}</p>}
         </div>
         <div>
-          <label className={labelClass} htmlFor="lastName">{t('person.lastName')} *</label>
+          <label className={labelClass} htmlFor="lastName">{t('person.lastName')}</label>
           <input id="lastName" className={inputClass} value={lastName} onChange={e => setLastName(e.target.value)} />
-          {errors.lastName && <p className={errorClass}>{errors.lastName}</p>}
         </div>
       </div>
 

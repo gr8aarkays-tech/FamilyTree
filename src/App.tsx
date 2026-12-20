@@ -1,5 +1,7 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import { I18nProvider, useTranslation } from './i18n';
 import { SettingsProvider, useSettings } from './contexts/SettingsContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -17,6 +19,25 @@ const SettingsPage   = lazy(() => import('./pages/SettingsPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const SharedTreePage = lazy(() => import('./pages/SharedTreePage'));
 const AuthPage       = lazy(() => import('./pages/AuthPage'));
+
+/** Android hardware back: go to the home page first, exit only when already there. */
+function AndroidBackHandler() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const pathRef = useRef(pathname);
+  useEffect(() => { pathRef.current = pathname; }, [pathname]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = CapacitorApp.addListener('backButton', () => {
+      if (pathRef.current !== '/') navigate('/', { replace: true });
+      else CapacitorApp.exitApp();
+    });
+    return () => { handle.then(h => h.remove()); };
+  }, [navigate]);
+
+  return null;
+}
 
 function AppRoutes() {
   const { settings } = useSettings();
@@ -97,6 +118,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <HashRouter>
+      <AndroidBackHandler />
       <I18nProvider>
         <SettingsProvider>
           <AuthProvider>
@@ -113,7 +135,7 @@ export default function App() {
 function LoadingScreen() {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="flex items-center justify-center flex-1 bg-gray-50 dark:bg-gray-900">
       <div className="text-center">
         <div className="text-5xl mb-3 animate-pulse">🌳</div>
         <p className="text-gray-400 dark:text-gray-500 text-sm">{t('common.loading')}</p>

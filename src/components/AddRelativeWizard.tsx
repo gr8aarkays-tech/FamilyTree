@@ -221,7 +221,7 @@ export function AddRelativeWizard({
               {(['male', 'female', 'other'] as const).map(g => (
                 <button key={g} type="button" onClick={() => setGender(g)}
                   className={`flex-1 py-2 rounded-lg text-sm border-2 transition-colors ${gender === g ? (g === 'male' ? 'bg-blue-500 border-blue-500 text-white' : g === 'female' ? 'bg-pink-500 border-pink-500 text-white' : 'bg-gray-500 border-gray-500 text-white') : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}>
-                  {g === 'male' ? '♂' : g === 'female' ? '♀' : '⚥'}
+                  {g === 'male' ? t('person.maleSymbol') : g === 'female' ? t('person.femaleSymbol') : t('person.otherSymbol')}
                 </button>
               ))}
             </div>

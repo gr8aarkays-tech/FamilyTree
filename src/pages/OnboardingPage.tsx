@@ -52,7 +52,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-screen relative">
+    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-blue-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-full overflow-y-auto relative">
       {/* Top right language switch */}
       <div className="absolute top-4 right-4 z-10">
         <LanguageSelector variant="compact" />

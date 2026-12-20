@@ -1,0 +1,8 @@
+{
+  "appId": "com.familytree.app",
+  "appName": "Family Tree",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

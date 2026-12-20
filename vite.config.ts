@@ -3,12 +3,16 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// NATIVE_BUILD=1 builds the bundle embedded in the Capacitor Android app (relative base, no service worker).
+const isNative = process.env.NATIVE_BUILD === '1'
+
 export default defineConfig({
-  base: '/FamilyTree/',
+  base: isNative ? './' : '/FamilyTree/',
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      disable: isNative,
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/*.svg'],
       manifest: {
