@@ -346,7 +346,7 @@ export default function TreeViewPage() {
       </div>
 
       {/* FAB */}
-      {mayEdit && (
+      {mayEdit && sidePanel === 'none' && (
         <button
           onClick={() => setSidePanel('add-person')}
           className="fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] md:bottom-6 w-14 h-14 rounded-full bg-blue-500 text-white shadow-lg flex items-center justify-center text-2xl hover:bg-blue-600 transition-colors z-20"

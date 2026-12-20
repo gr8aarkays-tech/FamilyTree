@@ -8,7 +8,7 @@ import { LanguageSelector } from '../components/LanguageSelector';
 type Step = 'welcome' | 'tree-name' | 'your-name';
 
 export default function OnboardingPage() {
-  const { createTree, addPerson, setAnchor } = useTree();
+  const { createTree, updateTree, addPerson } = useTree();
   const { updateSettings } = useSettings();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -30,7 +30,8 @@ export default function OnboardingPage() {
         gender: 'other',
         isDeceased: false,
       });
-      await setAnchor(person.id);
+      // currentTree isn't loaded yet, so save the anchor on the new tree directly
+      await updateTree({ ...tree, anchorPersonId: person.id });
     }
 
     await updateSettings({ onboardingComplete: true });

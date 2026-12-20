@@ -90,12 +90,12 @@ export function ShareDialog({
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder={t('share.emailPlaceholder')}
-                  className="flex-1 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 min-w-0 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <select
                   value={role}
                   onChange={e => setRole(e.target.value as TreeRole)}
-                  className="rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-2 text-sm"
+                  className="shrink-0 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-2 text-sm"
                   aria-label={t('share.role')}
                 >
                   {ROLES.map(r => <option key={r} value={r}>{roleLabels[r]}</option>)}
@@ -103,7 +103,7 @@ export function ShareDialog({
                 <button
                   onClick={handleInvite}
                   disabled={busy || !user}
-                  className="px-3 py-2 rounded-xl bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 disabled:opacity-50"
+                  className="shrink-0 px-3 py-2 rounded-xl bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 disabled:opacity-50"
                 >
                   {busy ? '…' : t('share.invite')}
                 </button>
